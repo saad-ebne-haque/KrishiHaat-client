@@ -1,5 +1,7 @@
+
 import Link from "next/link";
-import { ArrowUpRight, Sprout } from "lucide-react";
+import Image from "next/image";
+import { ArrowUpRight } from "lucide-react";
 
 const Footer = () => {
   return (
@@ -9,9 +11,12 @@ const Footer = () => {
           {/* Brand */}
           <div>
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#287a3d] text-white">
-                <Sprout size={23} />
-              </div>
+              <Image
+                src="/icon.svg"
+                alt="KrishiHaat Logo"
+                width={40}
+                height={40}
+              />
               <span className="text-xl font-bold tracking-tight text-[#1d3523]">
                 Krishi<span className="text-[#287a3d]">Haat</span>
               </span>
