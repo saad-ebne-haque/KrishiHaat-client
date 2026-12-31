@@ -68,7 +68,7 @@ const Footer = () => {
         </div>
 
         <div className="mt-12 flex flex-col gap-4 border-t border-[#dce5d9] pt-6 text-xs text-[#788779] sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} KrishiHaat. All rights reserved.</p>
+          <p>© 2026 KrishiHaat. All rights reserved.</p>
 
           <Link
             href="/batches"
