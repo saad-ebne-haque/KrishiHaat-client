@@ -1,11 +1,23 @@
+
 "use client";
 
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, LockKeyhole, Mail } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Loader2,
+  LockKeyhole,
+  Mail,
+} from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+
+type LoginUser = {
+  role?: string;
+  isVerified?: boolean;
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,7 +36,7 @@ export default function LoginPage() {
       setLoading(true);
 
       const result = await authClient.signIn.email({
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         password,
       });
 
@@ -33,16 +45,19 @@ export default function LoginPage() {
         return;
       }
 
-      const user = result.data?.user as
-        | { role?: string; isVerified?: boolean }
-        | undefined;
+      const user = result.data?.user as LoginUser | undefined;
 
-      if (user?.role === "admin") {
-        router.push("/dashboard/admin");
-      } else if (user?.role === "operator") {
-        router.push("/dashboard/operator");
+      if (!user) {
+        setError("Unable to retrieve account information. Please try again.");
+        return;
+      }
+
+      if (user.role === "admin") {
+        router.replace("/dashboard/admin");
+      } else if (user.role === "operator") {
+        router.replace("/dashboard/operator");
       } else {
-        router.push("/dashboard/user");
+        router.replace("/dashboard/user");
       }
 
       router.refresh();
@@ -84,7 +99,10 @@ export default function LoginPage() {
 
         <div className="flex items-center justify-center px-5 py-8 sm:px-12 sm:py-12">
           <div className="w-full max-w-md">
-            <Link href="/" className="mb-9 inline-flex items-center gap-2 lg:hidden">
+            <Link
+              href="/"
+              className="mb-9 inline-flex items-center gap-2 lg:hidden"
+            >
               <Image src="/icon.svg" alt="KrishiHaat" width={36} height={36} />
               <span className="text-xl font-bold text-[#1d3523]">
                 Krishi<span className="text-[#287a3d]">Haat</span>
@@ -94,20 +112,30 @@ export default function LoginPage() {
             <p className="text-xs font-semibold tracking-[2px] text-[#287a3d]">
               WELCOME BACK
             </p>
+
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#1d3523]">
               Log in
             </h2>
+
             <p className="mt-2 text-sm leading-6 text-[#788779]">
               Enter your account details to continue.
             </p>
 
             <form onSubmit={handleLogin} className="mt-8 space-y-5">
               <div>
-                <label htmlFor="email" className="mb-2 block text-sm font-medium text-[#354638]">
+                <label
+                  htmlFor="email"
+                  className="mb-2 block text-sm font-medium text-[#354638]"
+                >
                   Email address
                 </label>
+
                 <div className="relative">
-                  <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#89968b]" />
+                  <Mail
+                    size={17}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#89968b]"
+                  />
+
                   <input
                     id="email"
                     type="email"
@@ -122,11 +150,19 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label htmlFor="password" className="mb-2 block text-sm font-medium text-[#354638]">
+                <label
+                  htmlFor="password"
+                  className="mb-2 block text-sm font-medium text-[#354638]"
+                >
                   Password
                 </label>
+
                 <div className="relative">
-                  <LockKeyhole size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#89968b]" />
+                  <LockKeyhole
+                    size={17}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#89968b]"
+                  />
+
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
@@ -137,6 +173,7 @@ export default function LoginPage() {
                     placeholder="Enter your password"
                     className="h-12 w-full border border-[#dfe7dc] bg-white pl-10 pr-12 text-sm outline-none transition focus:border-[#287a3d]"
                   />
+
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
@@ -149,7 +186,10 @@ export default function LoginPage() {
               </div>
 
               {error && (
-                <p role="alert" className="border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
+                <p
+                  role="alert"
+                  className="border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600"
+                >
                   {error}
                 </p>
               )}
@@ -159,14 +199,20 @@ export default function LoginPage() {
                 disabled={loading}
                 className="flex h-12 w-full items-center justify-center gap-2 bg-[#287a3d] text-sm font-semibold text-white transition hover:bg-[#1d5e2e] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? <Loader2 size={18} className="animate-spin" /> : null}
+                {loading && (
+                  <Loader2 size={18} className="animate-spin" />
+                )}
+
                 {loading ? "Logging in..." : "Log in to your account"}
               </button>
             </form>
 
             <p className="mt-7 text-sm text-[#788779]">
               New to KrishiHaat?{" "}
-              <Link href="/register" className="font-semibold text-[#287a3d] hover:underline">
+              <Link
+                href="/register"
+                className="font-semibold text-[#287a3d] hover:underline"
+              >
                 Create an account
               </Link>
             </p>
