@@ -19,7 +19,7 @@ export default function NotFound() {
         </h1>
 
         <p className="mt-4 text-sm leading-7 text-[#68766a]">
-          Looks like this page has gone missing. Let's get you back to fresh
+          Looks like this page has gone missing. Let&apos;s get you back to fresh
           harvests.
         </p>
 
