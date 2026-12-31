@@ -1,20 +1,19 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  experimental: {
-    agentFeedback: true,
-  },
-  cacheComponents: true,
-  partialPrefetching: true,
-  reactCompiler: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
+  async rewrites() {
+    return [
+      {
+        source: "/api/auth/:path*",
+        destination:
+          "https://krishihaat-server-eulh.onrender.com/api/auth/:path*",
       },
-    },
+      {
+        source: "/api/v1/:path*",
+        destination:
+          "https://krishihaat-server-eulh.onrender.com/api/v1/:path*",
+      },
+    ];
   },
 };
 
