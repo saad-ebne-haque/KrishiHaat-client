@@ -1,7 +1,7 @@
 
 import Link from "next/link";
 import { Suspense } from "react";
-import Navbar from "@/components/shared/Navbar";
+import Navbar from "@/components/Navbar";
 import Footer from "@/components/shared/Footer";
 import {
   ArrowRight,

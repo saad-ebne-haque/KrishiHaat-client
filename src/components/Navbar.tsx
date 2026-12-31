@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight, Sprout } from "lucide-react";
+import Image from "next/image";
+import { ArrowUpRight } from "lucide-react";
 
 const Navbar = () => {
   return (
@@ -7,9 +8,13 @@ const Navbar = () => {
       <nav className="container-custom flex h-[76px] items-center justify-between">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#287a3d] text-white">
-            <Sprout size={23} strokeWidth={1.8} />
-          </div>
+          <Image
+            src="/icon.svg"
+            alt="KrishiHaat Logo"
+            width={40}
+            height={40}
+            priority
+          />
 
           <div>
             <p className="text-[21px] font-bold tracking-tight text-[#1d3523]">
@@ -23,10 +28,7 @@ const Navbar = () => {
 
         {/* Navigation */}
         <div className="hidden items-center gap-9 md:flex">
-          <Link
-            href="/"
-            className="text-sm font-semibold text-[#287a3d]"
-          >
+          <Link href="/" className="text-sm font-semibold text-[#287a3d]">
             Home
           </Link>
           <Link
