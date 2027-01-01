@@ -32,7 +32,7 @@ interface Batch {
   location: string;
   description?: string;
   status: BatchStatus;
-  approvalStatus: ApprovalStatus;
+  approvalStatus?: ApprovalStatus;
 }
 
 const statusStyles: Record<BatchStatus, string> = {
@@ -101,6 +101,7 @@ export default function AdminBatchesPage() {
       await fetchBatches();
     } catch (err) {
       console.error("Batch approval error:", err);
+
       toast.error(
         action === "approve"
           ? "Unable to approve this batch."
@@ -111,8 +112,13 @@ export default function AdminBatchesPage() {
     }
   };
 
-  const pendingCount = batches.filter(
-    (batch) => batch.approvalStatus === "pending"
+  const isPending = (batch: Batch) =>
+    !batch.approvalStatus || batch.approvalStatus === "pending";
+
+  const pendingCount = batches.filter(isPending).length;
+
+  const approvedCount = batches.filter(
+    (batch) => batch.approvalStatus === "approved"
   ).length;
 
   return (
@@ -122,9 +128,11 @@ export default function AdminBatchesPage() {
           <p className="mb-2 text-xs font-bold tracking-[2px] text-[#287a3d]">
             ADMINISTRATION
           </p>
+
           <h1 className="text-2xl font-bold text-[#1d3523] sm:text-3xl">
             All Harvest Batches
           </h1>
+
           <p className="mt-2 text-sm text-[#788779]">
             Review operator submissions and manage harvest batches.
           </p>
@@ -135,7 +143,10 @@ export default function AdminBatchesPage() {
           disabled={loading}
           className="flex w-fit items-center gap-2 border border-[#dce7d9] bg-white px-4 py-2.5 text-sm font-semibold text-[#426148] hover:border-[#287a3d] disabled:opacity-50"
         >
-          <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+          <RefreshCw
+            size={15}
+            className={loading ? "animate-spin" : ""}
+          />
           Refresh
         </button>
       </div>
@@ -158,9 +169,7 @@ export default function AdminBatchesPage() {
         <div className="border border-[#e5ebe2] bg-white p-5">
           <p className="text-sm text-[#788779]">Approved batches</p>
           <p className="mt-2 text-2xl font-bold text-[#287a3d]">
-            {batches.filter(
-              (batch) => batch.approvalStatus === "approved"
-            ).length}
+            {approvedCount}
           </p>
         </div>
       </div>
@@ -173,6 +182,7 @@ export default function AdminBatchesPage() {
               {batches.length} batch(es) found
             </p>
           </div>
+
           <Package size={21} className="text-[#287a3d]" />
         </div>
 
@@ -188,6 +198,7 @@ export default function AdminBatchesPage() {
         ) : error ? (
           <div className="px-5 py-14 text-center">
             <p className="text-sm text-red-600">{error}</p>
+
             <button
               onClick={fetchBatches}
               className="mt-3 text-sm font-semibold text-[#287a3d] underline"
@@ -202,9 +213,11 @@ export default function AdminBatchesPage() {
               className="mx-auto text-[#a5b2a4]"
               strokeWidth={1.4}
             />
+
             <h3 className="mt-4 font-semibold text-[#263b2a]">
               No batches found
             </h3>
+
             <p className="mt-2 text-sm text-[#879287]">
               Harvest batches will appear here when operators create them.
             </p>
@@ -221,6 +234,7 @@ export default function AdminBatchesPage() {
                     <h3 className="font-semibold text-[#263b2a]">
                       {batch.cropId?.name || "Unknown crop"}
                     </h3>
+
                     <p className="mt-1 break-all text-xs text-[#879287]">
                       Batch ID: {batch._id}
                     </p>
@@ -236,7 +250,9 @@ export default function AdminBatchesPage() {
                     </span>
 
                     <span
-                      className={`w-fit px-3 py-1.5 text-[11px] font-bold uppercase ${statusStyles[batch.status]}`}
+                      className={`w-fit px-3 py-1.5 text-[11px] font-bold uppercase ${
+                        statusStyles[batch.status]
+                      }`}
                     >
                       {batch.status}
                     </span>
@@ -296,37 +312,45 @@ export default function AdminBatchesPage() {
                   </p>
                 )}
 
-                {batch.approvalStatus === "pending" && (
-                  <div className="flex flex-col gap-2 border-t border-[#edf0eb] pt-4 sm:flex-row sm:justify-end">
-                    <button
-                      onClick={() => handleApproval(batch._id, "reject")}
-                      disabled={processingId === batch._id}
-                      className="flex items-center justify-center gap-2 border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
-                    >
-                      <X size={15} />
-                      Reject
-                    </button>
+                {isPending(batch) && (
+                  <>
+                    <div className="flex flex-col gap-2 border-t border-[#edf0eb] pt-4 sm:flex-row sm:justify-end">
+                      <button
+                        onClick={() =>
+                          handleApproval(batch._id, "reject")
+                        }
+                        disabled={processingId === batch._id}
+                        className="flex items-center justify-center gap-2 border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <X size={15} />
+                        Reject
+                      </button>
 
-                    <button
-                      onClick={() => handleApproval(batch._id, "approve")}
-                      disabled={processingId === batch._id}
-                      className="flex items-center justify-center gap-2 bg-[#287a3d] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1d5e2e] disabled:opacity-50"
-                    >
-                      {processingId === batch._id ? (
-                        <RefreshCw size={15} className="animate-spin" />
-                      ) : (
-                        <Check size={15} />
-                      )}
-                      Approve Batch
-                    </button>
-                  </div>
-                )}
+                      <button
+                        onClick={() =>
+                          handleApproval(batch._id, "approve")
+                        }
+                        disabled={processingId === batch._id}
+                        className="flex items-center justify-center gap-2 bg-[#287a3d] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1d5e2e] disabled:opacity-50"
+                      >
+                        {processingId === batch._id ? (
+                          <RefreshCw
+                            size={15}
+                            className="animate-spin"
+                          />
+                        ) : (
+                          <Check size={15} />
+                        )}
 
-                {batch.approvalStatus === "pending" && (
-                  <p className="flex items-center gap-2 text-xs text-amber-700">
-                    <Clock size={14} />
-                    This batch is hidden from buyers until approved.
-                  </p>
+                        Approve Batch
+                      </button>
+                    </div>
+
+                    <p className="flex items-center gap-2 text-xs text-amber-700">
+                      <Clock size={14} />
+                      This batch is hidden from buyers until approved.
+                    </p>
+                  </>
                 )}
               </div>
             ))}
