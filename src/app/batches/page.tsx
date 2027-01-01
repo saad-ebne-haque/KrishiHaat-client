@@ -132,18 +132,25 @@ const BatchesPageContent = () => {
   const [sort, setSort] = useState(
     searchParams.get("sort") || ""
   );
+  const [page, setPage] = useState(
+    Math.max(1, Number.parseInt(searchParams.get("page") || "1", 10) || 1)
+  );
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
   const updateUrl = useCallback((
     nextSearch: string,
     nextCategory: string,
     nextDistrict: string,
-    nextSort: string
+    nextSort: string,
+    nextPage: number
   ) => {
     const params = new URLSearchParams();
     if (nextSearch) params.set("search", nextSearch);
     if (nextCategory !== "All") params.set("category", nextCategory);
     if (nextDistrict !== "All") params.set("district", nextDistrict);
     if (nextSort) params.set("sort", nextSort);
+    if (nextPage > 1) params.set("page", String(nextPage));
 
     const query = params.toString();
     router.replace(query ? `/batches?${query}` : "/batches", {
@@ -153,11 +160,11 @@ const BatchesPageContent = () => {
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
-      updateUrl(search, category, district, sort);
+      updateUrl(search, category, district, sort, page);
     }, 300);
 
     return () => window.clearTimeout(timeout);
-  }, [updateUrl, search, category, district, sort]);
+  }, [updateUrl, search, category, district, sort, page]);
 
   useEffect(() => {
     const fetchBatches = async () => {
@@ -168,9 +175,15 @@ const BatchesPageContent = () => {
             category: category === "All" ? undefined : category,
             district: district === "All" ? undefined : district,
             sort: sort || undefined,
+            page,
+            limit: 9,
           },
         });
-        setBatches(response.data.data || []);
+        const data = response.data.data;
+        setBatches(Array.isArray(data?.batches) ? data.batches : []);
+        setTotal(Number(data?.total) || 0);
+        setTotalPages(Math.max(1, Number(data?.totalPages) || 1));
+        setPage(Math.max(1, Number(data?.page) || 1));
         setError("");
       } catch {
         setError("We couldn't load the harvest right now. Please try again.");
@@ -180,7 +193,7 @@ const BatchesPageContent = () => {
     };
 
     fetchBatches();
-  }, [search, category, district, sort]);
+  }, [search, category, district, sort, page]);
 
   const formatDate = (date: string) =>
     new Date(date).toLocaleDateString("en-BD", {
@@ -255,7 +268,7 @@ const BatchesPageContent = () => {
           <p className="text-sm text-[#68766a]">
             Showing{" "}
             <span className="font-bold text-[#1d3523]">
-              {batches.length}
+              {total}
             </span>{" "}
             harvests
           </p>
@@ -274,6 +287,7 @@ const BatchesPageContent = () => {
               onChange={(e) => {
                 setLoading(true);
                 setSearch(e.target.value);
+                setPage(1);
               }}
               placeholder="Search crops or locations..."
               className="h-12 w-full rounded-lg border border-[#e5ebe2] bg-[#fbfcfa] pl-11 pr-4 text-sm text-[#263b2a] outline-none transition focus:border-[#287a3d]"
@@ -290,6 +304,7 @@ const BatchesPageContent = () => {
               onChange={(e) => {
                 setLoading(true);
                 setCategory(e.target.value);
+                setPage(1);
               }}
               className="h-12 min-w-0 flex-1 rounded-lg border border-[#e5ebe2] bg-[#fbfcfa] px-3 text-sm text-[#354638] outline-none focus:border-[#287a3d] sm:min-w-[190px]"
             >
@@ -305,6 +320,7 @@ const BatchesPageContent = () => {
               onChange={(e) => {
                 setLoading(true);
                 setDistrict(e.target.value);
+                setPage(1);
               }}
               className="h-12 min-w-0 flex-1 rounded-lg border border-[#e5ebe2] bg-[#fbfcfa] px-3 text-sm text-[#354638] outline-none focus:border-[#287a3d] sm:min-w-[190px]"
             >
@@ -320,6 +336,7 @@ const BatchesPageContent = () => {
               onChange={(e) => {
                 setLoading(true);
                 setSort(e.target.value);
+                setPage(1);
               }}
               className="h-12 min-w-0 flex-1 rounded-lg border border-[#e5ebe2] bg-[#fbfcfa] px-3 text-sm text-[#354638] outline-none focus:border-[#287a3d] sm:min-w-[190px]"
             >
@@ -374,6 +391,7 @@ const BatchesPageContent = () => {
                 setCategory("All");
                 setDistrict("All");
                 setSort("");
+                setPage(1);
               }}
               className="mt-5 text-sm font-semibold text-[#287a3d] hover:underline"
             >
@@ -381,6 +399,7 @@ const BatchesPageContent = () => {
             </button>
           </div>
         ) : (
+          <>
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {batches.map((batch) => (
               <article
@@ -466,6 +485,55 @@ const BatchesPageContent = () => {
               </article>
             ))}
           </div>
+          {totalPages > 1 && (
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  setPage((current) => Math.max(1, current - 1));
+                }}
+                disabled={page <= 1 || loading}
+                className="rounded-lg border border-[#dce5d9] bg-white px-4 py-2.5 text-sm font-semibold text-[#354638] disabled:opacity-50"
+              >
+                Previous
+              </button>
+
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+                (pageNumber) => (
+                  <button
+                    key={pageNumber}
+                    type="button"
+                    onClick={() => {
+                      setLoading(true);
+                      setPage(pageNumber);
+                    }}
+                    disabled={loading}
+                    className={`h-10 min-w-10 rounded-lg px-3 text-sm font-semibold ${
+                      pageNumber === page
+                        ? "bg-[#287a3d] text-white"
+                        : "border border-[#dce5d9] bg-white text-[#354638]"
+                    }`}
+                  >
+                    {pageNumber}
+                  </button>
+                )
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  setPage((current) => Math.min(totalPages, current + 1));
+                }}
+                disabled={page >= totalPages || loading}
+                className="rounded-lg border border-[#dce5d9] bg-white px-4 py-2.5 text-sm font-semibold text-[#354638] disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          )}
+          </>
         )}
       </section>
     </main>
