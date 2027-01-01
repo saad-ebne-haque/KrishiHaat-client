@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -8,6 +9,7 @@ import {
   ClipboardList,
   PackageCheck,
   Plus,
+  UserRound,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
 
@@ -28,28 +30,16 @@ interface Order {
   totalAmount: number;
   orderStatus: string;
   paymentStatus: string;
+  buyer?: {
+    name: string;
+    email: string;
+  };
   batchId?: {
     cropId?: {
       name: string;
     };
   };
 }
-
-const getDashboardData = async () => {
-  const [batchResponse, orderResponse] = await Promise.all([
-    axiosInstance.get("/batches/operator/my-batches"),
-    axiosInstance.get("/orders/operator/buyers"),
-  ]);
-
-  return {
-    batches: Array.isArray(batchResponse.data.data)
-      ? batchResponse.data.data
-      : [],
-    orders: Array.isArray(orderResponse.data.data)
-      ? orderResponse.data.data
-      : [],
-  };
-};
 
 export default function OperatorDashboardPage() {
   const [batches, setBatches] = useState<Batch[]>([]);
@@ -62,11 +52,24 @@ export default function OperatorDashboardPage() {
       setLoading(true);
       setError("");
 
-      const result = await getDashboardData();
-      setBatches(result.batches);
-      setOrders(result.orders);
+      const [batchResponse, orderResponse] = await Promise.all([
+        axiosInstance.get("/batches/operator/my-batches"),
+        axiosInstance.get("/orders/operator/buyers"),
+      ]);
+
+      setBatches(
+        Array.isArray(batchResponse.data.data)
+          ? batchResponse.data.data
+          : []
+      );
+
+      setOrders(
+        Array.isArray(orderResponse.data.data)
+          ? orderResponse.data.data
+          : []
+      );
     } catch (err) {
-      console.error(err);
+      console.error("Operator dashboard error:", err);
       setError("Could not load dashboard information.");
     } finally {
       setLoading(false);
@@ -74,27 +77,8 @@ export default function OperatorDashboardPage() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-
-    getDashboardData()
-      .then((result) => {
-        if (active) {
-          setBatches(result.batches);
-          setOrders(result.orders);
-        }
-      })
-      .catch((err) => {
-        console.error("Operator dashboard error:", err);
-        if (active) setError("Could not load dashboard information.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
+    fetchDashboard();
+  }, [fetchDashboard]);
 
   const activeBatches = batches.filter(
     (batch) => batch.status === "open"
@@ -132,6 +116,26 @@ export default function OperatorDashboardPage() {
     },
   ];
 
+  const getStatusStyle = (status: string) => {
+    switch (status.toLowerCase()) {
+      case "paid":
+      case "delivered":
+      case "confirmed":
+        return "bg-green-50 text-green-700";
+
+      case "pending":
+      case "unpaid":
+        return "bg-amber-50 text-amber-700";
+
+      case "failed":
+      case "cancelled":
+        return "bg-red-50 text-red-700";
+
+      default:
+        return "bg-gray-100 text-gray-600";
+    }
+  };
+
   return (
     <section className="min-w-0">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -139,9 +143,11 @@ export default function OperatorDashboardPage() {
           <p className="mb-2 text-sm font-medium text-green-700">
             Operator workspace
           </p>
+
           <h1 className="text-2xl font-semibold tracking-tight text-[#17251b] sm:text-3xl">
             Dashboard overview
           </h1>
+
           <p className="mt-2 text-sm text-gray-500">
             Manage your harvest batches and keep track of buyer orders.
           </p>
@@ -177,6 +183,7 @@ export default function OperatorDashboardPage() {
         </div>
       ) : (
         <>
+          {/* Statistics */}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {stats.map((stat) => {
               const Icon = stat.icon;
@@ -187,9 +194,12 @@ export default function OperatorDashboardPage() {
                   className="border border-[#e5e9e2] bg-white p-5"
                 >
                   <div className="flex items-center justify-between">
-                    <p className="text-sm text-gray-500">{stat.label}</p>
+                    <p className="text-sm text-gray-500">
+                      {stat.label}
+                    </p>
                     <Icon size={19} className="text-green-700" />
                   </div>
+
                   <p className="mt-4 text-2xl font-semibold text-[#17251b]">
                     {stat.value}
                   </p>
@@ -198,12 +208,14 @@ export default function OperatorDashboardPage() {
             })}
           </div>
 
+          {/* Recent Batches */}
           <div className="mt-8 grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
             <div className="min-w-0 border border-[#e5e9e2] bg-white">
               <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                 <h2 className="font-semibold text-[#17251b]">
                   Recent batches
                 </h2>
+
                 <Link
                   href="/dashboard/operator/my-batches"
                   className="inline-flex items-center gap-1 text-sm font-medium text-green-700 hover:text-green-800"
@@ -227,6 +239,7 @@ export default function OperatorDashboardPage() {
                         <p className="truncate text-sm font-medium text-[#17251b]">
                           {batch.cropId?.name || "Crop"}
                         </p>
+
                         <p className="mt-1 text-xs text-gray-500">
                           {batch.soldKg} KG sold · {batch.availableKg} KG
                           available
@@ -242,31 +255,80 @@ export default function OperatorDashboardPage() {
               )}
             </div>
 
-            <div className="border border-[#e5e9e2] bg-white">
-              <div className="border-b border-gray-100 px-5 py-4">
+            {/* Recent Buyer Orders */}
+            <div className="min-w-0 border border-[#e5e9e2] bg-white">
+              <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                 <h2 className="font-semibold text-[#17251b]">
                   Recent buyer orders
                 </h2>
+
+                <span className="text-xs text-gray-500">
+                  {orders.length} orders
+                </span>
               </div>
 
               {orders.length === 0 ? (
-                <p className="px-5 py-10 text-center text-sm text-gray-500">
-                  No buyer orders yet.
-                </p>
+                <div className="px-5 py-10 text-center">
+                  <UserRound
+                    size={28}
+                    className="mx-auto text-gray-300"
+                  />
+                  <p className="mt-3 text-sm text-gray-500">
+                    No buyer orders yet.
+                  </p>
+                </div>
               ) : (
                 <div className="divide-y divide-gray-100">
                   {orders.slice(0, 5).map((order) => (
                     <div key={order._id} className="px-5 py-4">
-                      <p className="text-sm font-medium text-[#17251b]">
-                        {order.batchId?.cropId?.name || "Crop order"}
-                      </p>
-                      <div className="mt-1 flex items-center justify-between gap-2">
-                        <span className="text-xs text-gray-500">
-                          {order.quantityKg} KG
-                        </span>
-                        <span className="text-xs font-medium capitalize text-gray-600">
-                          {order.orderStatus}
-                        </span>
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#edf5eb] text-[#287a3d]">
+                          <UserRound size={17} />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-[#17251b]">
+                            {order.buyer?.name || "Unknown buyer"}
+                          </p>
+
+                          <p className="mt-1 truncate text-xs text-gray-500">
+                            {order.buyer?.email || "Email unavailable"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 border-t border-gray-100 pt-3">
+                        <p className="text-sm font-medium text-[#17251b]">
+                          {order.batchId?.cropId?.name || "Crop order"}
+                        </p>
+
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs text-gray-500">
+                            {order.quantityKg} KG
+                          </span>
+
+                          <span className="text-sm font-semibold text-[#287a3d]">
+                            ৳{order.totalAmount}
+                          </span>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <span
+                            className={`px-2 py-1 text-[10px] font-semibold capitalize ${getStatusStyle(
+                              order.orderStatus
+                            )}`}
+                          >
+                            {order.orderStatus}
+                          </span>
+
+                          <span
+                            className={`px-2 py-1 text-[10px] font-semibold capitalize ${getStatusStyle(
+                              order.paymentStatus
+                            )}`}
+                          >
+                            {order.paymentStatus}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   ))}
