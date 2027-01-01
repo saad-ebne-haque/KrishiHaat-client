@@ -42,7 +42,9 @@ export default function EditBatchPage() {
   useEffect(() => {
     const fetchBatch = async () => {
       try {
-        const response = await axiosInstance.get(`/batches/${batchId}`);
+        const response = await axiosInstance.get(
+  `/batches/operator/my-batches/${batchId}`
+);
         const batch: Batch = response.data.data;
 
         if (batch.status !== "open") {
