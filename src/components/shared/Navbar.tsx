@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircle,
   UserRound,
   X,
 } from "lucide-react";
@@ -42,6 +43,7 @@ const Navbar = () => {
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "Browse Harvest", href: "/batches" },
+    { name: "AI Assistant", href: "/ai-assistant" },
     { name: "About Us", href: "/about" },
   ];
 
@@ -94,7 +96,7 @@ const Navbar = () => {
         </Link>
 
         {/* Desktop Navigation */}
-        <div className="hidden items-center gap-9 md:flex">
+        <div className="hidden items-center gap-7 lg:flex">
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -214,7 +216,8 @@ const Navbar = () => {
             type="button"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="rounded-lg p-2 text-[#354638] hover:bg-[#edf3e9] md:hidden"
+            aria-expanded={menuOpen}
+            className="rounded-lg p-2 text-[#354638] hover:bg-[#edf3e9] lg:hidden"
           >
             {menuOpen ? <X size={23} /> : <Menu size={23} />}
           </button>
@@ -223,19 +226,22 @@ const Navbar = () => {
 
       {/* Mobile Navigation */}
       {menuOpen && (
-        <div className="border-t border-[#e8eee5] bg-[#f8faf7] px-6 py-5 md:hidden">
+        <div className="border-t border-[#e8eee5] bg-[#f8faf7] px-6 py-5 lg:hidden">
           <div className="flex flex-col gap-4">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setMenuOpen(false)}
-                className={`text-sm font-semibold ${
+                className={`flex items-center gap-2 text-sm font-semibold ${
                   isActive(link.href)
                     ? "text-[#287a3d]"
                     : "text-[#536256]"
                 }`}
               >
+                {link.href === "/ai-assistant" && (
+                  <MessageCircle size={16} />
+                )}
                 {link.name}
               </Link>
             ))}
