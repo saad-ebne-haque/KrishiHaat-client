@@ -1,24 +1,49 @@
 
 import Link from "next/link";
-import { CheckCircle2, ShoppingBag, CreditCard } from "lucide-react";
+import {
+  CheckCircle2,
+  ShoppingBag,
+  CreditCard,
+  Clock,
+} from "lucide-react";
 
-export default function PaymentSuccessPage() {
+interface PaymentSuccessPageProps {
+  searchParams: Promise<{
+    status?: string;
+  }>;
+}
+
+export default async function PaymentSuccessPage({
+  searchParams,
+}: PaymentSuccessPageProps) {
+  const params = await searchParams;
+  const refundPending = params.status === "refund_pending";
+
   return (
     <main className="flex min-h-[65vh] items-center justify-center bg-[#f8faf7] px-4 py-12">
       <section className="w-full max-w-lg border border-[#e5ebe2] bg-white p-7 text-center sm:p-10">
-        <CheckCircle2 size={58} className="mx-auto text-[#287a3d]" />
+        {refundPending ? (
+          <Clock size={58} className="mx-auto text-amber-600" />
+        ) : (
+          <CheckCircle2 size={58} className="mx-auto text-[#287a3d]" />
+        )}
 
-        <p className="mt-6 text-xs font-bold tracking-[2px] text-[#287a3d]">
-          PAYMENT COMPLETED
+        <p className={`mt-6 text-xs font-bold tracking-[2px] ${
+          refundPending ? "text-amber-700" : "text-[#287a3d]"
+        }`}>
+          {refundPending ? "PAYMENT RECEIVED" : "PAYMENT COMPLETED"}
         </p>
 
         <h1 className="mt-3 text-2xl font-bold text-[#1d3523] sm:text-3xl">
-          Payment Successful!
+          {refundPending
+            ? "Refund Pending"
+            : "Payment Successful!"}
         </h1>
 
         <p className="mt-3 text-sm leading-6 text-[#788779]">
-          Your payment has been verified successfully. You can now check your
-          order details and payment history from your dashboard.
+          {refundPending
+            ? "Your payment was verified successfully, but your order could not be fulfilled because the batch is no longer available. Your payment has been marked for refund. Please contact support for refund assistance."
+            : "Your payment has been verified successfully. Your order is confirmed. You can now check your order details and payment history from your dashboard."}
         </p>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
