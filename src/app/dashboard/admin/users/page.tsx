@@ -11,6 +11,7 @@ import {
   Clock3,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
+import { toast } from "sonner";
 
 interface User {
   id?: string;
@@ -27,18 +28,25 @@ const getUsers = async (): Promise<User[]> => {
   return Array.isArray(response.data.data) ? response.data.data : [];
 };
 
+const roleStyle: Record<User["role"], string> = {
+  user: "bg-blue-50 text-blue-700",
+  operator: "bg-amber-50 text-amber-700",
+  admin: "bg-purple-50 text-purple-700",
+};
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState("");
-  const [message, setMessage] = useState("");
 
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
-      setUsers(await getUsers());
+
+      const result = await getUsers();
+      setUsers(result);
     } catch (err) {
       console.error("User loading error:", err);
       setError("Unable to load users. Please try again.");
@@ -48,33 +56,21 @@ export default function AdminUsersPage() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-
-    getUsers()
-      .then((result) => {
-        if (active) setUsers(result);
-      })
-      .catch((err) => {
-        console.error("User loading error:", err);
-        if (active) setError("Unable to load users. Please try again.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
+    fetchUsers();
+  }, [fetchUsers]);
 
   const handleVerifyOperator = async (user: User) => {
     const userId = user.id || user._id;
 
-    if (!userId) return;
+    if (!userId) {
+      toast.error("Unable to identify this user.");
+      return;
+    }
+
+    if (user.isVerified) return;
 
     try {
       setUpdatingId(userId);
-      setMessage("");
 
       await axiosInstance.patch(`/admin/users/${userId}/verify`);
 
@@ -86,20 +82,26 @@ export default function AdminUsersPage() {
         )
       );
 
-      setMessage(`${user.name} has been verified successfully.`);
+      toast.success(`${user.name} has been verified successfully.`);
     } catch (err) {
       console.error("Operator verification error:", err);
-      setMessage("Could not verify operator. Please try again.");
+      toast.error("Could not verify operator. Please try again.");
     } finally {
       setUpdatingId("");
     }
   };
 
-  const roleStyle: Record<User["role"], string> = {
-    user: "bg-blue-50 text-blue-700",
-    operator: "bg-amber-50 text-amber-700",
-    admin: "bg-purple-50 text-purple-700",
-  };
+  const operatorCount = users.filter(
+    (user) => user.role === "operator"
+  ).length;
+
+  const pendingCount = users.filter(
+    (user) => user.role === "operator" && !user.isVerified
+  ).length;
+
+  const verifiedCount = users.filter(
+    (user) => user.role === "operator" && user.isVerified
+  ).length;
 
   return (
     <div className="min-w-0 space-y-7">
@@ -108,9 +110,11 @@ export default function AdminUsersPage() {
           <p className="mb-2 text-xs font-bold tracking-[2px] text-[#287a3d]">
             ADMINISTRATION
           </p>
+
           <h1 className="text-2xl font-bold text-[#1d3523] sm:text-3xl">
             User Management
           </h1>
+
           <p className="mt-2 text-sm text-[#788779]">
             Review accounts and verify farmer operators.
           </p>
@@ -121,37 +125,67 @@ export default function AdminUsersPage() {
           disabled={loading}
           className="flex w-fit items-center gap-2 border border-[#dce7d9] bg-white px-4 py-2.5 text-sm font-semibold text-[#426148] hover:border-[#287a3d] disabled:opacity-50"
         >
-          <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+          <RefreshCw
+            size={15}
+            className={loading ? "animate-spin" : ""}
+          />
           Refresh
         </button>
       </div>
 
-      {message && (
-        <p role="status" className="border border-[#e5ebe2] bg-white px-4 py-3 text-sm text-[#426148]">
-          {message}
-        </p>
-      )}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="border border-[#e5ebe2] bg-white p-5">
+          <p className="text-sm text-[#788779]">Total users</p>
+          <p className="mt-2 text-2xl font-bold text-[#263b2a]">
+            {users.length}
+          </p>
+        </div>
+
+        <div className="border border-amber-200 bg-amber-50/50 p-5">
+          <p className="text-sm text-amber-700">Pending operators</p>
+          <p className="mt-2 text-2xl font-bold text-amber-700">
+            {pendingCount}
+          </p>
+        </div>
+
+        <div className="border border-[#e5ebe2] bg-white p-5">
+          <p className="text-sm text-[#788779]">Verified operators</p>
+          <p className="mt-2 text-2xl font-bold text-[#287a3d]">
+            {verifiedCount}
+          </p>
+        </div>
+      </div>
 
       <section className="border border-[#e5ebe2] bg-white">
-        <div className="flex items-center justify-between border-b border-[#e5ebe2] px-5 py-4">
+        <div className="flex flex-col justify-between gap-2 border-b border-[#e5ebe2] px-5 py-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="font-bold text-[#263b2a]">Registered Accounts</h2>
+            <h2 className="font-bold text-[#263b2a]">
+              Registered Accounts
+            </h2>
+
             <p className="mt-1 text-xs text-[#879287]">
               {users.length} account(s) found
+              {" · "}
+              {operatorCount} operator(s)
             </p>
           </div>
+
           <Users size={21} className="text-[#287a3d]" />
         </div>
 
         {loading ? (
           <div className="space-y-4 p-5">
             {[1, 2, 3].map((item) => (
-              <div key={item} className="h-16 animate-pulse bg-[#f1f4ef]" />
+              <div
+                key={item}
+                className="h-16 animate-pulse bg-[#f1f4ef]"
+              />
             ))}
           </div>
         ) : error ? (
           <div className="px-5 py-14 text-center">
             <p className="text-sm text-red-600">{error}</p>
+
             <button
               onClick={fetchUsers}
               className="mt-3 text-sm font-semibold text-[#287a3d] underline"
@@ -161,10 +195,18 @@ export default function AdminUsersPage() {
           </div>
         ) : users.length === 0 ? (
           <div className="px-5 py-14 text-center">
-            <Users size={34} className="mx-auto text-[#a5b2a4]" />
+            <Users
+              size={34}
+              className="mx-auto text-[#a5b2a4]"
+            />
+
             <h3 className="mt-3 font-semibold text-[#263b2a]">
               No users found
             </h3>
+
+            <p className="mt-2 text-sm text-[#879287]">
+              Registered accounts will appear here.
+            </p>
           </div>
         ) : (
           <div className="divide-y divide-[#edf0eb]">
@@ -185,6 +227,7 @@ export default function AdminUsersPage() {
                       <h3 className="truncate text-sm font-semibold text-[#263b2a]">
                         {user.name}
                       </h3>
+
                       <p className="mt-1 break-all text-xs text-[#879287]">
                         {user.email}
                       </p>
@@ -193,7 +236,9 @@ export default function AdminUsersPage() {
 
                   <div className="flex flex-wrap items-center gap-3">
                     <span
-                      className={`px-3 py-1.5 text-[11px] font-bold uppercase ${roleStyle[user.role]}`}
+                      className={`px-3 py-1.5 text-[11px] font-bold uppercase ${
+                        roleStyle[user.role] || roleStyle.user
+                      }`}
                     >
                       {user.role}
                     </span>
@@ -211,11 +256,17 @@ export default function AdminUsersPage() {
                           className="flex items-center gap-1.5 bg-[#287a3d] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1d5e2e] disabled:opacity-50"
                         >
                           {updatingId === userId ? (
-                            <Clock3 size={14} />
+                            <Clock3
+                              size={14}
+                              className="animate-spin"
+                            />
                           ) : (
                             <CheckCircle2 size={14} />
                           )}
-                          {updatingId === userId ? "Verifying..." : "Verify"}
+
+                          {updatingId === userId
+                            ? "Verifying..."
+                            : "Verify"}
                         </button>
                       ))}
                   </div>
