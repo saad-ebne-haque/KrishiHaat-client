@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -32,18 +33,48 @@ interface Order {
   };
 }
 
+const getBuyerOrders = async (status: string) => {
+  const response = await axiosInstance.get("/orders/my-orders", {
+    params: {
+      status: status === "all" ? undefined : status,
+    },
+  });
+
+  return Array.isArray(response.data?.data)
+    ? response.data.data
+    : [];
+};
+
 const BuyerOrdersPage = () => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [status, setStatus] = useState(
+    searchParams.get("status") || "all"
+  );
+
+  const statusOptions = [
+    { value: "all", label: "All" },
+    { value: "confirmed", label: "Confirmed" },
+    { value: "dispatched", label: "Dispatched" },
+    { value: "delivered", label: "Delivered" },
+    { value: "cancelled", label: "Cancelled" },
+    { value: "failed", label: "Failed" },
+  ];
 
   const fetchOrders = async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await axiosInstance.get("/orders/my-orders");
+      const response = await axiosInstance.get("/orders/my-orders", {
+        params: {
+          status: status === "all" ? undefined : status,
+        },
+      });
       setOrders(response.data?.data || []);
     } catch {
       setError("Could not load your orders. Please try again.");
@@ -53,8 +84,36 @@ const BuyerOrdersPage = () => {
   };
 
   useEffect(() => {
-    fetchOrders();
-  }, []);
+    let active = true;
+
+    getBuyerOrders(status)
+      .then((result) => {
+        if (active) setOrders(result);
+      })
+      .catch(() => {
+        if (active) setError("Could not load your orders. Please try again.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [status]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (status !== "all") params.set("status", status);
+
+    const query = params.toString();
+    router.replace(
+      query
+        ? `/dashboard/user/orders?${query}`
+        : "/dashboard/user/orders",
+      { scroll: false }
+    );
+  }, [status, router]);
 
   const handlePayment = async (orderId: string) => {
     try {
@@ -70,7 +129,7 @@ const BuyerOrdersPage = () => {
         throw new Error("Payment gateway URL was not received.");
       }
 
-      window.location.href = paymentUrl;
+      window.location.assign(paymentUrl);
     } catch (error) {
       const message =
         error instanceof Error
@@ -138,6 +197,23 @@ const BuyerOrdersPage = () => {
           >
             <RefreshCw size={15} /> Refresh
           </button>
+        </div>
+
+        <div className="mb-6 flex flex-wrap gap-2">
+          {statusOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => setStatus(option.value)}
+              className={`border px-3 py-2 text-xs font-semibold transition ${
+                status === option.value
+                  ? "border-[#287a3d] bg-[#287a3d] text-white"
+                  : "border-[#dce5d9] bg-white text-[#68766a] hover:border-[#287a3d]"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
 
         {error && (
