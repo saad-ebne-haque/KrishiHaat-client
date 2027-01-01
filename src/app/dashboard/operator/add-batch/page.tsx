@@ -1,8 +1,9 @@
+
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock } from "lucide-react";
 import axiosInstance from "@/lib/axios";
 
 interface Crop {
@@ -17,7 +18,7 @@ export default function AddBatchPage() {
   const [loadingCrops, setLoadingCrops] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [success, setSuccess] = useState(false);
 
   const [form, setForm] = useState({
     cropId: "",
@@ -60,7 +61,7 @@ export default function AddBatchPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    setSuccess("");
+    setSuccess(false);
 
     const totalKg = Number(form.totalKg);
     const pricePerKg = Number(form.pricePerKg);
@@ -71,6 +72,7 @@ export default function AddBatchPage() {
       !Number.isInteger(minOrderKg) ||
       totalKg <= 0 ||
       minOrderKg <= 0 ||
+      !Number.isFinite(pricePerKg) ||
       pricePerKg <= 0
     ) {
       setError("Enter valid positive quantities and price.");
@@ -87,6 +89,11 @@ export default function AddBatchPage() {
       return;
     }
 
+    if (!form.location.trim() || !form.description.trim()) {
+      setError("Please complete all required fields.");
+      return;
+    }
+
     try {
       setSubmitting(true);
 
@@ -100,7 +107,8 @@ export default function AddBatchPage() {
         description: form.description.trim(),
       });
 
-      setSuccess("Your harvest batch has been created successfully.");
+      setSuccess(true);
+
       setForm({
         cropId: "",
         totalKg: "",
@@ -152,195 +160,241 @@ export default function AddBatchPage() {
         </p>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="max-w-3xl border border-[#e5e9e2] bg-white p-5 sm:p-8"
-      >
-        {error && (
-          <div className="mb-5 border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+      {success ? (
+        <div className="max-w-3xl border border-green-100 bg-white p-6 sm:p-8">
+          <CheckCircle2 size={34} className="text-green-700" />
 
-        {success && (
-          <div className="mb-5 flex items-start gap-2 border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-800">
-            <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
-            {success}
-          </div>
-        )}
+          <h2 className="mt-4 text-xl font-semibold text-[#17251b]">
+            Batch submitted successfully
+          </h2>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="cropId"
-              className="mb-2 block text-sm font-medium text-[#17251b]"
-            >
-              Crop
-            </label>
-            <select
-              id="cropId"
-              name="cropId"
-              required
-              value={form.cropId}
-              onChange={handleChange}
-              disabled={loadingCrops || crops.length === 0}
-              className="w-full border border-gray-200 bg-white px-3 py-3 text-sm outline-none focus:border-green-700 disabled:bg-gray-50"
-            >
-              <option value="">
-                {loadingCrops ? "Loading crops..." : "Select a crop"}
-              </option>
-              {crops.map((crop) => (
-                <option key={crop._id} value={crop._id}>
-                  {crop.name} — {crop.category}
-                </option>
-              ))}
-            </select>
+          <p className="mt-2 text-sm leading-6 text-gray-600">
+            Your harvest batch has been created and submitted for admin
+            review.
+          </p>
 
-            {!loadingCrops && crops.length === 0 && (
-              <p className="mt-2 text-xs text-amber-700">
-                No active crops are available. Please contact an admin.
+          <div className="mt-5 flex items-start gap-3 border border-amber-100 bg-amber-50 p-4">
+            <Clock size={19} className="mt-0.5 shrink-0 text-amber-700" />
+            <div>
+              <p className="text-sm font-semibold text-amber-800">
+                Pending Admin Approval
               </p>
-            )}
+              <p className="mt-1 text-xs leading-5 text-amber-700">
+                Your batch will remain hidden from buyers until an admin
+                approves it. You can monitor its approval status from My
+                Batches.
+              </p>
+            </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="totalKg"
-              className="mb-2 block text-sm font-medium text-[#17251b]"
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/dashboard/operator/my-batches"
+              className="bg-[#287a3d] px-5 py-3 text-center text-sm font-medium text-white transition hover:bg-[#1d5e2e]"
             >
-              Total harvest (KG)
-            </label>
-            <input
-              id="totalKg"
-              name="totalKg"
-              type="number"
-              min="1"
-              step="1"
-              required
-              value={form.totalKg}
-              onChange={handleChange}
-              placeholder="e.g. 100"
-              className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
-            />
-          </div>
+              View my batches
+            </Link>
 
-          <div>
-            <label
-              htmlFor="pricePerKg"
-              className="mb-2 block text-sm font-medium text-[#17251b]"
+            <button
+              onClick={() => setSuccess(false)}
+              className="border border-gray-200 px-5 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
             >
-              Price per KG (৳)
-            </label>
-            <input
-              id="pricePerKg"
-              name="pricePerKg"
-              type="number"
-              min="1"
-              step="0.01"
-              required
-              value={form.pricePerKg}
-              onChange={handleChange}
-              placeholder="e.g. 50"
-              className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="minOrderKg"
-              className="mb-2 block text-sm font-medium text-[#17251b]"
-            >
-              Minimum order (KG)
-            </label>
-            <input
-              id="minOrderKg"
-              name="minOrderKg"
-              type="number"
-              min="1"
-              step="1"
-              required
-              value={form.minOrderKg}
-              onChange={handleChange}
-              placeholder="e.g. 5"
-              className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="harvestDate"
-              className="mb-2 block text-sm font-medium text-[#17251b]"
-            >
-              Expected harvest date
-            </label>
-            <input
-              id="harvestDate"
-              name="harvestDate"
-              type="date"
-              min={new Date().toISOString().split("T")[0]}
-              required
-              value={form.harvestDate}
-              onChange={handleChange}
-              className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="location"
-              className="mb-2 block text-sm font-medium text-[#17251b]"
-            >
-              Farm location
-            </label>
-            <input
-              id="location"
-              name="location"
-              type="text"
-              required
-              value={form.location}
-              onChange={handleChange}
-              placeholder="e.g. Barishal, Bangladesh"
-              className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="description"
-              className="mb-2 block text-sm font-medium text-[#17251b]"
-            >
-              Batch description
-            </label>
-            <textarea
-              id="description"
-              name="description"
-              required
-              rows={4}
-              value={form.description}
-              onChange={handleChange}
-              placeholder="Describe your harvest, farming method, and other useful details..."
-              className="w-full resize-y border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
-            />
+              Add another batch
+            </button>
           </div>
         </div>
+      ) : (
+        <form
+          onSubmit={handleSubmit}
+          className="max-w-3xl border border-[#e5e9e2] bg-white p-5 sm:p-8"
+        >
+          {error && (
+            <div className="mb-5 border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error}
+            </div>
+          )}
 
-        <div className="mt-7 flex flex-col-reverse gap-3 border-t border-gray-100 pt-6 sm:flex-row sm:justify-end">
-          <Link
-            href="/dashboard/operator/my-batches"
-            className="border border-gray-200 px-5 py-3 text-center text-sm font-medium text-gray-600 transition hover:bg-gray-50"
-          >
-            Cancel
-          </Link>
+          <div className="mb-6 flex items-start gap-3 border border-amber-100 bg-amber-50/60 p-4">
+            <Clock size={18} className="mt-0.5 shrink-0 text-amber-700" />
+            <p className="text-xs leading-5 text-amber-800">
+              Every new harvest batch requires admin approval before it becomes
+              visible to buyers.
+            </p>
+          </div>
 
-          <button
-            type="submit"
-            disabled={submitting || loadingCrops || crops.length === 0}
-            className="bg-[#287a3d] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#1d5e2e] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {submitting ? "Creating batch..." : "Create batch"}
-          </button>
-        </div>
-      </form>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="cropId"
+                className="mb-2 block text-sm font-medium text-[#17251b]"
+              >
+                Crop
+              </label>
+              <select
+                id="cropId"
+                name="cropId"
+                required
+                value={form.cropId}
+                onChange={handleChange}
+                disabled={loadingCrops || crops.length === 0}
+                className="w-full border border-gray-200 bg-white px-3 py-3 text-sm outline-none focus:border-green-700 disabled:bg-gray-50"
+              >
+                <option value="">
+                  {loadingCrops ? "Loading crops..." : "Select a crop"}
+                </option>
+                {crops.map((crop) => (
+                  <option key={crop._id} value={crop._id}>
+                    {crop.name} — {crop.category}
+                  </option>
+                ))}
+              </select>
+
+              {!loadingCrops && crops.length === 0 && (
+                <p className="mt-2 text-xs text-amber-700">
+                  No active crops are available. Please contact an admin.
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="totalKg"
+                className="mb-2 block text-sm font-medium text-[#17251b]"
+              >
+                Total harvest (KG)
+              </label>
+              <input
+                id="totalKg"
+                name="totalKg"
+                type="number"
+                min="1"
+                step="1"
+                required
+                value={form.totalKg}
+                onChange={handleChange}
+                placeholder="e.g. 100"
+                className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="pricePerKg"
+                className="mb-2 block text-sm font-medium text-[#17251b]"
+              >
+                Price per KG (৳)
+              </label>
+              <input
+                id="pricePerKg"
+                name="pricePerKg"
+                type="number"
+                min="0.01"
+                step="0.01"
+                required
+                value={form.pricePerKg}
+                onChange={handleChange}
+                placeholder="e.g. 50"
+                className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="minOrderKg"
+                className="mb-2 block text-sm font-medium text-[#17251b]"
+              >
+                Minimum order (KG)
+              </label>
+              <input
+                id="minOrderKg"
+                name="minOrderKg"
+                type="number"
+                min="1"
+                step="1"
+                required
+                value={form.minOrderKg}
+                onChange={handleChange}
+                placeholder="e.g. 5"
+                className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="harvestDate"
+                className="mb-2 block text-sm font-medium text-[#17251b]"
+              >
+                Expected harvest date
+              </label>
+              <input
+                id="harvestDate"
+                name="harvestDate"
+                type="date"
+                min={new Date().toISOString().split("T")[0]}
+                required
+                value={form.harvestDate}
+                onChange={handleChange}
+                className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="location"
+                className="mb-2 block text-sm font-medium text-[#17251b]"
+              >
+                Farm location
+              </label>
+              <input
+                id="location"
+                name="location"
+                type="text"
+                required
+                value={form.location}
+                onChange={handleChange}
+                placeholder="e.g. Barishal, Bangladesh"
+                className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="description"
+                className="mb-2 block text-sm font-medium text-[#17251b]"
+              >
+                Batch description
+              </label>
+              <textarea
+                id="description"
+                name="description"
+                required
+                rows={4}
+                value={form.description}
+                onChange={handleChange}
+                placeholder="Describe your harvest, farming method, and other useful details..."
+                className="w-full resize-y border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
+              />
+            </div>
+          </div>
+
+          <div className="mt-7 flex flex-col-reverse gap-3 border-t border-gray-100 pt-6 sm:flex-row sm:justify-end">
+            <Link
+              href="/dashboard/operator/my-batches"
+              className="border border-gray-200 px-5 py-3 text-center text-sm font-medium text-gray-600 transition hover:bg-gray-50"
+            >
+              Cancel
+            </Link>
+
+            <button
+              type="submit"
+              disabled={submitting || loadingCrops || crops.length === 0}
+              className="bg-[#287a3d] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#1d5e2e] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {submitting ? "Creating batch..." : "Submit for approval"}
+            </button>
+          </div>
+        </form>
+      )}
     </section>
   );
 }
