@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   CalendarDays,
@@ -26,6 +26,13 @@ interface Crop {
 interface Batch {
   _id: string;
   cropId: Crop;
+  title?: string;
+  district?: string;
+  image?: string;
+  deliveryCharge?: number;
+  operatorName?: string;
+  operatorEmail?: string;
+  farmName?: string;
   totalKg: number;
   availableKg: number;
   soldKg: number;
@@ -37,11 +44,8 @@ interface Batch {
   status: string;
 }
 
-const DELIVERY_CHARGE = 60;
-
 export default function BatchDetailsPage() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
 
   const [batch, setBatch] = useState<Batch | null>(null);
   const [quantity, setQuantity] = useState("");
@@ -49,8 +53,13 @@ export default function BatchDetailsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setNow(Date.now());
+    });
+
     const fetchBatch = async () => {
       try {
         setLoading(true);
@@ -67,6 +76,8 @@ export default function BatchDetailsPage() {
     };
 
     if (params.id) fetchBatch();
+
+    return () => window.cancelAnimationFrame(frame);
   }, [params.id]);
 
   const formatDate = (date: string) =>
@@ -84,15 +95,21 @@ export default function BatchDetailsPage() {
     numericQuantity >= batch.minOrderKg &&
     numericQuantity <= batch.availableKg;
 
+  const deliveryCharge =
+    typeof batch?.deliveryCharge === "number"
+      ? batch.deliveryCharge
+      : 60;
+
   const estimatedTotal =
     batch && isValidQuantity
-      ? numericQuantity * batch.pricePerKg + DELIVERY_CHARGE
+      ? numericQuantity * batch.pricePerKg + deliveryCharge
       : 0;
 
   const isAvailable =
+    now !== null &&
     batch?.status === "open" &&
     batch.availableKg > 0 &&
-    new Date(batch.harvestDate).getTime() > Date.now();
+    new Date(batch.harvestDate).getTime() > now;
 
   const handleOrder = async () => {
     if (!batch || !isAvailable || !isValidQuantity) return;
@@ -213,10 +230,10 @@ export default function BatchDetailsPage() {
             HARVEST DETAILS
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#1d3523] sm:text-4xl">
-            {batch.cropId?.name || "Fresh Produce"}
+            {batch.title || batch.cropId?.name || "Fresh Produce"}
           </h1>
           <p className="mt-2 text-sm text-[#788779]">
-            {batch.cropId?.category || "Fresh produce"} · {batch.location}
+            {batch.cropId?.category || "Fresh produce"} · {batch.district || batch.location}
           </p>
         </div>
       </section>
@@ -225,9 +242,9 @@ export default function BatchDetailsPage() {
         <div className="grid items-start gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:gap-12">
           <div>
             <div className="relative overflow-hidden border border-[#e5ebe2] bg-[#edf2e9]">
-              {batch.cropId?.image ? (
+              {batch.image || batch.cropId?.image ? (
                 <img
-                  src={batch.cropId.image}
+                  src={batch.image || batch.cropId.image}
                   alt={batch.cropId.name}
                   className="h-[300px] w-full object-cover sm:h-[460px]"
                 />
@@ -276,6 +293,33 @@ export default function BatchDetailsPage() {
                 </p>
               </div>
             </div>
+
+            {(batch.farmName || batch.operatorName || batch.operatorEmail) && (
+              <div className="mt-8 border border-[#e5ebe2] bg-white p-5">
+                <p className="text-xs font-bold tracking-[2px] text-[#287a3d]">
+                  OPERATOR
+                </p>
+                <h3 className="mt-3 font-bold text-[#263b2a]">
+                  {batch.farmName || batch.operatorName || "Verified operator"}
+                </h3>
+                {batch.operatorName && (
+                  <p className="mt-2 text-sm text-[#68766a]">
+                    Operator: {batch.operatorName}
+                  </p>
+                )}
+                {batch.operatorEmail && (
+                  <p className="mt-1 text-sm text-[#68766a]">
+                    {batch.operatorEmail}
+                  </p>
+                )}
+                {batch.district && (
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-[#788779]">
+                    <MapPin size={14} />
+                    {batch.district}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           <aside className="border border-[#e5ebe2] bg-white p-5 sm:p-7 lg:sticky lg:top-24">
@@ -388,7 +432,7 @@ export default function BatchDetailsPage() {
                   <Truck size={15} />
                   Delivery charge
                 </span>
-                <span>৳{DELIVERY_CHARGE}</span>
+                <span>৳{deliveryCharge}</span>
               </div>
 
               <div className="flex justify-between border-t border-[#edf1eb] pt-4 text-base font-bold text-[#1d3523]">
