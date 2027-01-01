@@ -38,7 +38,21 @@ interface DashboardStats {
     failed: number;
   };
   totalRevenue: number;
+  monthlyOrders: Array<{
+    month: number;
+    orders: number;
+  }>;
+  revenueByCategory: Array<{
+    category: string;
+    revenue: number;
+    orders: number;
+  }>;
 }
+
+const getAdminStats = async () => {
+  const response = await axiosInstance.get("/admin/stats");
+  return (response.data.data as DashboardStats) || null;
+};
 
 const adminLinks = [
   {
@@ -89,8 +103,24 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
+    let active = true;
+
+    getAdminStats()
+      .then((result) => {
+        if (active) setStats(result);
+      })
+      .catch((err) => {
+        console.error("Admin dashboard error:", err);
+        if (active) setError("Unable to load dashboard statistics.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const statCards = [
     {
@@ -118,6 +148,31 @@ export default function AdminDashboardPage() {
       icon: ReceiptText,
     },
   ];
+
+  const monthNames = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+
+  const maxMonthlyOrders = Math.max(
+    1,
+    ...(stats?.monthlyOrders.map((item) => item.orders) || [0])
+  );
+
+  const maxCategoryRevenue = Math.max(
+    1,
+    ...(stats?.revenueByCategory.map((item) => item.revenue) || [0])
+  );
 
   return (
     <div className="min-w-0 space-y-8">
@@ -259,6 +314,92 @@ export default function AdminDashboardPage() {
               </Link>
             );
           })}
+        </div>
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="border border-[#e5ebe2] bg-white p-5 sm:p-6">
+          <div className="mb-5">
+            <h2 className="font-bold text-[#263b2a]">
+              Orders by Month
+            </h2>
+            <p className="mt-1 text-xs text-[#879287]">
+              Current year order volume
+            </p>
+          </div>
+
+          <div className="flex h-52 items-end gap-2">
+            {monthNames.map((monthName, index) => {
+              const monthNumber = index + 1;
+              const count =
+                stats?.monthlyOrders.find(
+                  (item) => item.month === monthNumber
+                )?.orders || 0;
+              const height =
+                count === 0
+                  ? 8
+                  : Math.max(12, (count / maxMonthlyOrders) * 100);
+
+              return (
+                <div
+                  key={monthName}
+                  className="flex h-full min-w-0 flex-1 flex-col justify-end"
+                  title={`${monthName}: ${count} orders`}
+                >
+                  <div
+                    className="mx-auto w-full max-w-5 bg-[#287a3d]"
+                    style={{ height: `${height}%` }}
+                  />
+                  <p className="mt-2 text-center text-[9px] text-[#879287]">
+                    {monthName.slice(0, 1)}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="border border-[#e5ebe2] bg-white p-5 sm:p-6">
+          <div className="mb-5">
+            <h2 className="font-bold text-[#263b2a]">
+              Revenue by Crop Category
+            </h2>
+            <p className="mt-1 text-xs text-[#879287]">
+              Successful paid orders
+            </p>
+          </div>
+
+          {stats?.revenueByCategory.length ? (
+            <div className="space-y-4">
+              {stats.revenueByCategory.map((item) => (
+                <div key={item.category}>
+                  <div className="mb-2 flex justify-between gap-3 text-sm">
+                    <span className="font-medium text-[#263b2a]">
+                      {item.category}
+                    </span>
+                    <span className="font-bold text-[#287a3d]">
+                      ৳{item.revenue.toLocaleString("en-BD")}
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden bg-[#edf1eb]">
+                    <div
+                      className="h-full bg-[#287a3d]"
+                      style={{
+                        width: `${Math.max(
+                          5,
+                          (item.revenue / maxCategoryRevenue) * 100
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="py-12 text-center text-sm text-[#879287]">
+              No revenue data available.
+            </p>
+          )}
         </div>
       </section>
     </div>

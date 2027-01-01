@@ -29,9 +29,17 @@ interface Order {
   };
 }
 
+interface BuyerStats {
+  totalOrders: number;
+  activeOrders: number;
+  totalKgPurchased: number;
+  totalSpent: number;
+}
+
 const BuyerDashboard = () => {
   const { data: session } = authClient.useSession();
   const [orders, setOrders] = useState<Order[]>([]);
+  const [statsData, setStatsData] = useState<BuyerStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -41,8 +49,13 @@ const BuyerDashboard = () => {
         setLoading(true);
         setError("");
 
-        const response = await axiosInstance.get("/orders/my-orders");
-        setOrders(response.data?.data || []);
+        const [ordersResponse, statsResponse] = await Promise.all([
+          axiosInstance.get("/orders/my-orders"),
+          axiosInstance.get("/orders/dashboard/stats"),
+        ]);
+
+        setOrders(ordersResponse.data?.data || []);
+        setStatsData(statsResponse.data?.data || null);
       } catch {
         setError("Could not load your orders. Please try again.");
       } finally {
@@ -53,38 +66,24 @@ const BuyerDashboard = () => {
     fetchOrders();
   }, []);
 
-  const pendingOrders = orders.filter(
-    (order) => order.orderStatus === "pending"
-  ).length;
-
-  const confirmedOrders = orders.filter(
-    (order) =>
-      ["confirmed", "dispatched", "delivered"].includes(order.orderStatus)
-  ).length;
-
-  const totalSpent = orders
-    .filter((order) => order.paymentStatus === "paid")
-    .reduce((total, order) => total + order.totalAmount, 0);
-
   const stats = [
     {
       label: "Total Orders",
-      value: orders.length,
+      value: statsData?.totalOrders || 0,
       icon: ShoppingBag,
     },
     {
-      label: "Pending Orders",
-      value: pendingOrders,
+      label: "Active Orders",
+      value: statsData?.activeOrders || 0,
       icon: Clock3,
     },
     {
-      label: "Confirmed Orders",
-      value: confirmedOrders,
+      label: "Total KG Purchased",
+      value: `${statsData?.totalKgPurchased || 0} KG`,
       icon: CheckCircle2,
     },
     {
       label: "Total Spent",
-      value: `৳${totalSpent.toLocaleString()}`,
       icon: CreditCard,
     },
   ];

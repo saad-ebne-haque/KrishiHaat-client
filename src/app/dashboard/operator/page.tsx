@@ -41,9 +41,37 @@ interface Order {
   };
 }
 
+interface OperatorStats {
+  totalBatches: number;
+  openBatches: number;
+  totalKgSold: number;
+  totalRevenue: number;
+  paidOrders: number;
+}
+
+const getOperatorDashboardData = async () => {
+  const [batchResponse, orderResponse, statsResponse] = await Promise.all([
+    axiosInstance.get("/batches/operator/my-batches"),
+    axiosInstance.get("/orders/operator/buyers"),
+    axiosInstance.get("/batches/operator/dashboard/stats"),
+  ]);
+
+  return {
+    batches: Array.isArray(batchResponse.data.data)
+      ? batchResponse.data.data
+      : [],
+    orders: Array.isArray(orderResponse.data.data)
+      ? orderResponse.data.data
+      : [],
+    stats:
+      (statsResponse.data?.data as OperatorStats) || null,
+  };
+};
+
 export default function OperatorDashboardPage() {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [statsData, setStatsData] = useState<OperatorStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -52,9 +80,10 @@ export default function OperatorDashboardPage() {
       setLoading(true);
       setError("");
 
-      const [batchResponse, orderResponse] = await Promise.all([
+      const [batchResponse, orderResponse, statsResponse] = await Promise.all([
         axiosInstance.get("/batches/operator/my-batches"),
         axiosInstance.get("/orders/operator/buyers"),
+        axiosInstance.get("/batches/operator/dashboard/stats"),
       ]);
 
       setBatches(
@@ -68,6 +97,7 @@ export default function OperatorDashboardPage() {
           ? orderResponse.data.data
           : []
       );
+      setStatsData(statsResponse.data?.data || null);
     } catch (err) {
       console.error("Operator dashboard error:", err);
       setError("Could not load dashboard information.");
@@ -77,41 +107,48 @@ export default function OperatorDashboardPage() {
   }, []);
 
   useEffect(() => {
-    fetchDashboard();
-  }, [fetchDashboard]);
+    let active = true;
 
-  const activeBatches = batches.filter(
-    (batch) => batch.status === "open"
-  ).length;
+    getOperatorDashboardData()
+      .then((result) => {
+        if (active) {
+          setBatches(result.batches);
+          setOrders(result.orders);
+          setStatsData(result.stats);
+        }
+      })
+      .catch((err) => {
+        console.error("Operator dashboard error:", err);
+        if (active) setError("Could not load dashboard information.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  const totalSold = batches.reduce(
-    (total, batch) => total + batch.soldKg,
-    0
-  );
-
-  const paidOrders = orders.filter(
-    (order) => order.paymentStatus === "paid"
-  ).length;
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const stats = [
     {
       label: "Total batches",
-      value: batches.length,
+      value: statsData?.totalBatches || 0,
       icon: Boxes,
     },
     {
       label: "Active batches",
-      value: activeBatches,
+      value: statsData?.openBatches || 0,
       icon: PackageCheck,
     },
     {
       label: "Sold harvest",
-      value: `${totalSold} KG`,
+      value: `${statsData?.totalKgSold || 0} KG`,
       icon: ClipboardList,
     },
     {
-      label: "Paid orders",
-      value: paidOrders,
+      label: "Total Revenue",
+      value: `৳${statsData?.totalRevenue || 0}`,
       icon: PackageCheck,
     },
   ];
