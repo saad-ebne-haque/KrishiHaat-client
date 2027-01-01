@@ -10,6 +10,7 @@ import {
 interface PaymentSuccessPageProps {
   searchParams: Promise<{
     status?: string;
+    reason?: string;
   }>;
 }
 
@@ -18,6 +19,7 @@ export default async function PaymentSuccessPage({
 }: PaymentSuccessPageProps) {
   const params = await searchParams;
   const refundPending = params.status === "refund_pending";
+  const soldOut = params.reason === "sold_out";
 
   return (
     <main className="flex min-h-[65vh] items-center justify-center bg-[#f8faf7] px-4 py-12">
@@ -42,7 +44,9 @@ export default async function PaymentSuccessPage({
 
         <p className="mt-3 text-sm leading-6 text-[#788779]">
           {refundPending
-            ? "Your payment was verified successfully, but your order could not be fulfilled because the batch is no longer available. Your payment has been marked for refund. Please contact support for refund assistance."
+            ? soldOut
+              ? "Your payment was verified successfully, but the batch sold out before the stock could be reserved. The order is cancelled and your payment is marked as refund pending."
+              : "Your payment was verified successfully, but your order could not be fulfilled. The order is cancelled and your payment is marked as refund pending."
             : "Your payment has been verified successfully. Your order is confirmed. You can now check your order details and payment history from your dashboard."}
         </p>
 
