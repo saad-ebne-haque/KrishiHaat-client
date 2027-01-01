@@ -1,0 +1,281 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Boxes,
+  ClipboardList,
+  PackageCheck,
+  Plus,
+} from "lucide-react";
+import axiosInstance from "@/lib/axios";
+
+interface Batch {
+  _id: string;
+  totalKg: number;
+  availableKg: number;
+  soldKg: number;
+  status: string;
+  cropId?: {
+    name: string;
+  };
+}
+
+interface Order {
+  _id: string;
+  quantityKg: number;
+  totalAmount: number;
+  orderStatus: string;
+  paymentStatus: string;
+  batchId?: {
+    cropId?: {
+      name: string;
+    };
+  };
+}
+
+const getDashboardData = async () => {
+  const [batchResponse, orderResponse] = await Promise.all([
+    axiosInstance.get("/batches/operator/my-batches"),
+    axiosInstance.get("/orders/operator/buyers"),
+  ]);
+
+  return {
+    batches: Array.isArray(batchResponse.data.data)
+      ? batchResponse.data.data
+      : [],
+    orders: Array.isArray(orderResponse.data.data)
+      ? orderResponse.data.data
+      : [],
+  };
+};
+
+export default function OperatorDashboardPage() {
+  const [batches, setBatches] = useState<Batch[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchDashboard = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const result = await getDashboardData();
+      setBatches(result.batches);
+      setOrders(result.orders);
+    } catch (err) {
+      console.error(err);
+      setError("Could not load dashboard information.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    getDashboardData()
+      .then((result) => {
+        if (active) {
+          setBatches(result.batches);
+          setOrders(result.orders);
+        }
+      })
+      .catch((err) => {
+        console.error("Operator dashboard error:", err);
+        if (active) setError("Could not load dashboard information.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const activeBatches = batches.filter(
+    (batch) => batch.status === "open"
+  ).length;
+
+  const totalSold = batches.reduce(
+    (total, batch) => total + batch.soldKg,
+    0
+  );
+
+  const paidOrders = orders.filter(
+    (order) => order.paymentStatus === "paid"
+  ).length;
+
+  const stats = [
+    {
+      label: "Total batches",
+      value: batches.length,
+      icon: Boxes,
+    },
+    {
+      label: "Active batches",
+      value: activeBatches,
+      icon: PackageCheck,
+    },
+    {
+      label: "Sold harvest",
+      value: `${totalSold} KG`,
+      icon: ClipboardList,
+    },
+    {
+      label: "Paid orders",
+      value: paidOrders,
+      icon: PackageCheck,
+    },
+  ];
+
+  return (
+    <section className="min-w-0">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-2 text-sm font-medium text-green-700">
+            Operator workspace
+          </p>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#17251b] sm:text-3xl">
+            Dashboard overview
+          </h1>
+          <p className="mt-2 text-sm text-gray-500">
+            Manage your harvest batches and keep track of buyer orders.
+          </p>
+        </div>
+
+        <Link
+          href="/dashboard/operator/add-batch"
+          className="inline-flex items-center justify-center gap-2 bg-[#287a3d] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#1d5e2e]"
+        >
+          <Plus size={17} />
+          Add new batch
+        </Link>
+      </div>
+
+      {loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((item) => (
+            <div
+              key={item}
+              className="h-32 animate-pulse border border-gray-100 bg-white"
+            />
+          ))}
+        </div>
+      ) : error ? (
+        <div className="border border-red-100 bg-red-50 p-5 text-sm text-red-700">
+          {error}
+          <button
+            onClick={fetchDashboard}
+            className="ml-2 font-semibold underline"
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {stats.map((stat) => {
+              const Icon = stat.icon;
+
+              return (
+                <div
+                  key={stat.label}
+                  className="border border-[#e5e9e2] bg-white p-5"
+                >
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm text-gray-500">{stat.label}</p>
+                    <Icon size={19} className="text-green-700" />
+                  </div>
+                  <p className="mt-4 text-2xl font-semibold text-[#17251b]">
+                    {stat.value}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-8 grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
+            <div className="min-w-0 border border-[#e5e9e2] bg-white">
+              <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+                <h2 className="font-semibold text-[#17251b]">
+                  Recent batches
+                </h2>
+                <Link
+                  href="/dashboard/operator/my-batches"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-green-700 hover:text-green-800"
+                >
+                  View all <ArrowRight size={15} />
+                </Link>
+              </div>
+
+              {batches.length === 0 ? (
+                <p className="px-5 py-10 text-center text-sm text-gray-500">
+                  You have not created any batches yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-gray-100">
+                  {batches.slice(0, 5).map((batch) => (
+                    <div
+                      key={batch._id}
+                      className="flex items-center justify-between gap-4 px-5 py-4"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-[#17251b]">
+                          {batch.cropId?.name || "Crop"}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-500">
+                          {batch.soldKg} KG sold · {batch.availableKg} KG
+                          available
+                        </p>
+                      </div>
+
+                      <span className="shrink-0 bg-green-50 px-2.5 py-1 text-xs font-medium capitalize text-green-700">
+                        {batch.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="border border-[#e5e9e2] bg-white">
+              <div className="border-b border-gray-100 px-5 py-4">
+                <h2 className="font-semibold text-[#17251b]">
+                  Recent buyer orders
+                </h2>
+              </div>
+
+              {orders.length === 0 ? (
+                <p className="px-5 py-10 text-center text-sm text-gray-500">
+                  No buyer orders yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-gray-100">
+                  {orders.slice(0, 5).map((order) => (
+                    <div key={order._id} className="px-5 py-4">
+                      <p className="text-sm font-medium text-[#17251b]">
+                        {order.batchId?.cropId?.name || "Crop order"}
+                      </p>
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        <span className="text-xs text-gray-500">
+                          {order.quantityKg} KG
+                        </span>
+                        <span className="text-xs font-medium capitalize text-gray-600">
+                          {order.orderStatus}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
