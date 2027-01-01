@@ -10,12 +10,34 @@ import {
   ReceiptText,
   ArrowUpRight,
   RefreshCw,
+  ClipboardCheck,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
 
 interface DashboardStats {
-  crops: number;
-  batches: number;
+  users: {
+    total: number;
+    operators: number;
+  };
+  crops: {
+    total: number;
+  };
+  batches: {
+    total: number;
+    open: number;
+    pendingApproval: number;
+  };
+  orders: {
+    total: number;
+    pending: number;
+    paid: number;
+  };
+  payments: {
+    total: number;
+    successful: number;
+    failed: number;
+  };
+  totalRevenue: number;
 }
 
 const adminLinks = [
@@ -46,10 +68,7 @@ const adminLinks = [
 ];
 
 export default function AdminDashboardPage() {
-  const [stats, setStats] = useState<DashboardStats>({
-    crops: 0,
-    batches: 0,
-  });
+  const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -58,15 +77,9 @@ export default function AdminDashboardPage() {
       setLoading(true);
       setError("");
 
-      const [cropResponse, batchResponse] = await Promise.all([
-        axiosInstance.get("/crops"),
-        axiosInstance.get("/batches/admin/all"),
-      ]);
+      const response = await axiosInstance.get("/admin/stats");
 
-      setStats({
-        crops: cropResponse.data.data?.length || 0,
-        batches: batchResponse.data.data?.length || 0,
-      });
+      setStats(response.data.data);
     } catch (err) {
       console.error("Admin dashboard error:", err);
       setError("Unable to load dashboard statistics.");
@@ -78,6 +91,33 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     fetchStats();
   }, [fetchStats]);
+
+  const statCards = [
+    {
+      label: "Registered Crops",
+      value: stats?.crops.total ?? 0,
+      description: "Crop records on the platform",
+      icon: Sprout,
+    },
+    {
+      label: "Harvest Batches",
+      value: stats?.batches.total ?? 0,
+      description: "Total batches across all statuses",
+      icon: Package,
+    },
+    {
+      label: "Registered Users",
+      value: stats?.users.total ?? 0,
+      description: `${stats?.users.operators ?? 0} operators`,
+      icon: Users,
+    },
+    {
+      label: "Total Orders",
+      value: stats?.orders.total ?? 0,
+      description: `${stats?.orders.paid ?? 0} paid orders`,
+      icon: ReceiptText,
+    },
+  ];
 
   return (
     <div className="min-w-0 space-y-8">
@@ -105,37 +145,79 @@ export default function AdminDashboardPage() {
       </div>
 
       {error && (
-        <p role="alert" className="border border-red-200 bg-white px-4 py-3 text-sm text-red-600">
+        <p
+          role="alert"
+          className="border border-red-200 bg-white px-4 py-3 text-sm text-red-600"
+        >
           {error}
         </p>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="border border-[#e5ebe2] bg-white p-5 sm:p-6">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-[#788779]">Registered Crops</p>
-            <Sprout size={21} className="text-[#287a3d]" />
-          </div>
-          <p className="mt-4 text-3xl font-bold text-[#1d3523]">
-            {loading ? "—" : stats.crops}
-          </p>
-          <p className="mt-2 text-xs text-[#879287]">
-            Crop records on the platform
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {statCards.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <div
+              key={item.label}
+              className="border border-[#e5ebe2] bg-white p-5 sm:p-6"
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-[#788779]">{item.label}</p>
+                <Icon size={21} className="text-[#287a3d]" />
+              </div>
+              <p className="mt-4 text-3xl font-bold text-[#1d3523]">
+                {loading ? "—" : item.value}
+              </p>
+              <p className="mt-2 text-xs text-[#879287]">
+                {item.description}
+              </p>
+            </div>
+          );
+        })}
+      </section>
+
+      <section>
+        <div className="mb-4">
+          <h2 className="text-lg font-bold text-[#263b2a]">
+            Batch Approval Overview
+          </h2>
+          <p className="mt-1 text-sm text-[#879287]">
+            Monitor submitted harvest batches and review pending requests.
           </p>
         </div>
 
-        <div className="border border-[#e5ebe2] bg-white p-5 sm:p-6">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-[#788779]">Harvest Batches</p>
-            <Package size={21} className="text-[#287a3d]" />
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="border border-[#e5ebe2] bg-white p-5">
+            <p className="text-sm text-[#788779]">Open Batches</p>
+            <p className="mt-3 text-2xl font-bold text-[#1d3523]">
+              {loading ? "—" : stats?.batches.open ?? 0}
+            </p>
           </div>
-          <p className="mt-4 text-3xl font-bold text-[#1d3523]">
-            {loading ? "—" : stats.batches}
-          </p>
-          <p className="mt-2 text-xs text-[#879287]">
-            Total batches across all statuses
-          </p>
+
+          <div className="border border-amber-200 bg-white p-5">
+            <p className="text-sm text-amber-700">Pending Approval</p>
+            <p className="mt-3 text-2xl font-bold text-amber-700">
+              {loading ? "—" : stats?.batches.pendingApproval ?? 0}
+            </p>
+          </div>
+
+          <div className="border border-[#e5ebe2] bg-white p-5">
+            <p className="text-sm text-[#788779]">Successful Payments</p>
+            <p className="mt-3 text-2xl font-bold text-[#1d3523]">
+              {loading ? "—" : stats?.payments.successful ?? 0}
+            </p>
+          </div>
         </div>
+
+        <Link
+          href="/dashboard/admin/batches"
+          className="mt-4 inline-flex items-center gap-2 bg-[#287a3d] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1d5e2e]"
+        >
+          <ClipboardCheck size={17} />
+          Review batches
+          <ArrowUpRight size={16} />
+        </Link>
       </section>
 
       <section>
