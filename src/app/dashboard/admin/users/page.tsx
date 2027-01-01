@@ -23,7 +23,7 @@ interface User {
 }
 
 const getUsers = async (): Promise<User[]> => {
-  const response = await axiosInstance.get("/users");
+  const response = await axiosInstance.get("/admin/users");
   return Array.isArray(response.data.data) ? response.data.data : [];
 };
 
@@ -38,7 +38,6 @@ export default function AdminUsersPage() {
     try {
       setLoading(true);
       setError("");
-
       setUsers(await getUsers());
     } catch (err) {
       console.error("User loading error:", err);
@@ -77,9 +76,7 @@ export default function AdminUsersPage() {
       setUpdatingId(userId);
       setMessage("");
 
-      await axiosInstance.patch(`/users/${userId}/verify`, {
-        isVerified: true,
-      });
+      await axiosInstance.patch(`/admin/users/${userId}/verify`);
 
       setUsers((previous) =>
         previous.map((item) =>
@@ -201,8 +198,8 @@ export default function AdminUsersPage() {
                       {user.role}
                     </span>
 
-                    {user.role === "operator" && (
-                      user.isVerified ? (
+                    {user.role === "operator" &&
+                      (user.isVerified ? (
                         <span className="flex items-center gap-1.5 bg-green-50 px-3 py-1.5 text-[11px] font-bold text-green-700">
                           <ShieldCheck size={14} />
                           VERIFIED
@@ -220,8 +217,7 @@ export default function AdminUsersPage() {
                           )}
                           {updatingId === userId ? "Verifying..." : "Verify"}
                         </button>
-                      )
-                    )}
+                      ))}
                   </div>
                 </div>
               );
@@ -232,4 +228,3 @@ export default function AdminUsersPage() {
     </div>
   );
 }
-
