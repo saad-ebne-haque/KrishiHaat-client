@@ -66,6 +66,7 @@ const Navbar = () => {
 
   const handleLogout = async () => {
     await authClient.signOut();
+    window.localStorage.removeItem("krishihaat.accessToken");
     setDropdownOpen(false);
     setMenuOpen(false);
     router.replace("/login");

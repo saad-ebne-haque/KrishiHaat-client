@@ -52,6 +52,12 @@ const menuItems = {
   ],
 };
 
+const roleHome: Record<Role, string> = {
+  user: "/dashboard/user",
+  operator: "/dashboard/operator",
+  admin: "/dashboard/admin",
+};
+
 const DashboardShell = ({ children }: DashboardShellProps) => {
   const pathname = usePathname();
   const router = useRouter();
@@ -74,17 +80,13 @@ const DashboardShell = ({ children }: DashboardShellProps) => {
   const validRole =
     role === "user" || role === "operator" || role === "admin";
 
-  const roleHome: Record<Role, string> = {
-    user: "/dashboard/user",
-    operator: "/dashboard/operator",
-    admin: "/dashboard/admin",
-  };
-
   useEffect(() => {
     if (isPending) return;
 
     if (!session || !validRole || !role) {
-      router.replace("/login");
+      const currentPath = `${window.location.pathname}${window.location.search}`;
+      sessionStorage.setItem("krishihaat.returnTo", currentPath);
+      router.replace(`/login?redirect=${encodeURIComponent(currentPath)}`);
       return;
     }
 
@@ -106,6 +108,7 @@ const DashboardShell = ({ children }: DashboardShellProps) => {
     try {
       setLoggingOut(true);
       await authClient.signOut();
+      window.localStorage.removeItem("krishihaat.accessToken");
       router.replace("/login");
       router.refresh();
     } finally {
@@ -121,33 +124,15 @@ const DashboardShell = ({ children }: DashboardShellProps) => {
     );
   }
 
-  if (role === "operator" && user?.isVerified !== true) {
-    if (pathname !== "/dashboard/profile") {
-      return (
-        <div className="flex min-h-[60vh] items-center justify-center bg-[#f8faf7] px-4">
-          <div className="max-w-md border border-[#e5ebe2] bg-white p-8 text-center">
-            <Clock3 size={38} className="mx-auto text-[#b7791f]" />
-            <h1 className="mt-5 text-xl font-bold text-[#1d3523]">
-              Verification Pending
-            </h1>
-            <p className="mt-3 text-sm leading-6 text-[#788779]">
-              Your operator account is waiting for admin verification.
-              You can access your dashboard after your account is verified.
-            </p>
-            <button
-              onClick={handleLogout}
-              disabled={loggingOut}
-              className="mt-6 bg-[#287a3d] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {loggingOut ? "Logging out..." : "Log out"}
-            </button>
-          </div>
-        </div>
-      );
-    }
-  }
+  const verificationPending =
+    role === "operator" && user?.isVerified !== true;
 
-  const items = menuItems[role];
+  const items =
+    verificationPending
+      ? menuItems.operator.filter(
+          (item) => item.href !== "/dashboard/operator/add-batch"
+        )
+      : menuItems[role];
 
   const sidebarContent = (
     <>
@@ -274,7 +259,23 @@ const DashboardShell = ({ children }: DashboardShellProps) => {
             {sidebarContent}
           </aside>
 
-          <div className="min-w-0">{children}</div>
+          <div className="min-w-0">
+            {verificationPending && (
+              <div className="mb-5 flex items-start gap-3 border border-amber-200 bg-amber-50 px-4 py-4 text-amber-900">
+                <Clock3 size={19} className="mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-bold">
+                    Your account is waiting for admin verification.
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-amber-800">
+                    You can view your dashboard, but you cannot create or
+                    manage harvest batches until an admin verifies your account.
+                  </p>
+                </div>
+              </div>
+            )}
+            {children}
+          </div>
         </div>
       </div>
     </div>

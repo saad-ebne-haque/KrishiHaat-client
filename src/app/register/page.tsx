@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,25 +14,115 @@ import {
   User,
   ShoppingBasket,
   Sprout,
-  ShieldCheck,
+  Phone,
+  MapPin,
+  Home,
+  Building2,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
+import { authClient } from "@/lib/auth-client";
 
-type AccountRole = "user" | "operator" | "admin";
+type AccountRole = "user" | "operator";
 
-const isDevelopment = process.env.NODE_ENV === "development";
+const districts = [
+  "Bagerhat",
+  "Bandarban",
+  "Barguna",
+  "Barishal",
+  "Bhola",
+  "Bogura",
+  "Brahmanbaria",
+  "Chandpur",
+  "Chattogram",
+  "Chuadanga",
+  "Cumilla",
+  "Cox's Bazar",
+  "Dhaka",
+  "Dinajpur",
+  "Faridpur",
+  "Feni",
+  "Gaibandha",
+  "Gazipur",
+  "Gopalganj",
+  "Habiganj",
+  "Jamalpur",
+  "Jashore",
+  "Jhalokathi",
+  "Jhenaidah",
+  "Joypurhat",
+  "Khagrachhari",
+  "Khulna",
+  "Kishoreganj",
+  "Kurigram",
+  "Kushtia",
+  "Lakshmipur",
+  "Lalmonirhat",
+  "Madaripur",
+  "Magura",
+  "Manikganj",
+  "Meherpur",
+  "Moulvibazar",
+  "Munshiganj",
+  "Mymensingh",
+  "Naogaon",
+  "Narail",
+  "Narayanganj",
+  "Narsingdi",
+  "Natore",
+  "Nawabganj",
+  "Netrakona",
+  "Nilphamari",
+  "Noakhali",
+  "Pabna",
+  "Panchagarh",
+  "Patuakhali",
+  "Pirojpur",
+  "Rajbari",
+  "Rajshahi",
+  "Rangamati",
+  "Rangpur",
+  "Satkhira",
+  "Shariatpur",
+  "Sherpur",
+  "Sirajganj",
+  "Sunamganj",
+  "Sylhet",
+  "Tangail",
+  "Thakurgaon",
+];
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [district, setDistrict] = useState("");
+  const [address, setAddress] = useState("");
+  const [farmName, setFarmName] = useState("");
   const [role, setRole] = useState<AccountRole>("user");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (isPending || !session?.user) return;
+
+    const user = session.user as {
+      role?: "user" | "operator" | "admin";
+    };
+    const roleHome =
+      user.role === "admin"
+        ? "/dashboard/admin"
+        : user.role === "operator"
+          ? "/dashboard/operator"
+          : "/dashboard/user";
+
+    router.replace(roleHome);
+  }, [isPending, session, router]);
 
   const roles = [
     {
@@ -47,16 +137,6 @@ export default function RegisterPage() {
       description: "Sell your harvest",
       Icon: Sprout,
     },
-    ...(isDevelopment
-      ? [
-          {
-            value: "admin" as const,
-            title: "Admin",
-            description: "Manage the platform",
-            Icon: ShieldCheck,
-          },
-        ]
-      : []),
   ];
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -68,8 +148,34 @@ export default function RegisterPage() {
       return;
     }
 
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    if (!phone.trim()) {
+      setError("Please enter your phone number.");
+      return;
+    }
+
+    if (!district) {
+      setError("Please select your district.");
+      return;
+    }
+
+    if (!address.trim()) {
+      setError("Please enter your address.");
+      return;
+    }
+
+    if (role === "operator" && !farmName.trim()) {
+      setError("Please enter your farm or group name.");
+      return;
+    }
+
+    if (
+      password.length < 6 ||
+      !/[a-z]/.test(password) ||
+      !/[A-Z]/.test(password)
+    ) {
+      setError(
+        "Password must be at least 6 characters and include uppercase and lowercase letters."
+      );
       return;
     }
 
@@ -86,6 +192,10 @@ export default function RegisterPage() {
         email: email.trim(),
         password,
         role,
+        phone: phone.trim(),
+        district,
+        address: address.trim(),
+        farmName: role === "operator" ? farmName.trim() : "",
       });
 
       router.push("/login");
@@ -197,6 +307,84 @@ export default function RegisterPage() {
               </div>
 
               <div>
+                <label
+                  htmlFor="phone"
+                  className="mb-2 block text-sm font-medium text-[#354638]"
+                >
+                  Phone number
+                </label>
+                <div className="relative">
+                  <Phone
+                    size={17}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#89968b]"
+                  />
+                  <input
+                    id="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+880 1XXX-XXXXXX"
+                    className="h-12 w-full border border-[#dfe7dc] bg-white pl-10 pr-4 text-sm outline-none transition focus:border-[#287a3d]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="district"
+                  className="mb-2 block text-sm font-medium text-[#354638]"
+                >
+                  District
+                </label>
+                <div className="relative">
+                  <MapPin
+                    size={17}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#89968b]"
+                  />
+                  <select
+                    id="district"
+                    required
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    className="h-12 w-full appearance-none border border-[#dfe7dc] bg-white pl-10 pr-4 text-sm outline-none transition focus:border-[#287a3d]"
+                  >
+                    <option value="">Select your district</option>
+                    {districts.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="address"
+                  className="mb-2 block text-sm font-medium text-[#354638]"
+                >
+                  Address
+                </label>
+                <div className="relative">
+                  <Home
+                    size={17}
+                    className="absolute left-3.5 top-3.5 text-[#89968b]"
+                  />
+                  <textarea
+                    id="address"
+                    required
+                    rows={2}
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Your address"
+                    className="w-full resize-y border border-[#dfe7dc] bg-white py-3 pl-10 pr-4 text-sm outline-none transition focus:border-[#287a3d]"
+                  />
+                </div>
+              </div>
+
+              <div>
                 <label className="mb-2 block text-sm font-medium text-[#354638]">
                   Account type
                 </label>
@@ -237,16 +425,33 @@ export default function RegisterPage() {
                 </div>
 
                 {role === "operator" && (
-                  <p className="mt-2 text-xs leading-5 text-[#788779]">
-                    Operator accounts require Admin verification before
-                    managing harvest batches.
-                  </p>
-                )}
-
-                {role === "admin" && (
-                  <p className="mt-2 text-xs leading-5 text-[#788779]">
-                    Development-only Admin registration.
-                  </p>
+                  <div className="mt-4">
+                    <label
+                      htmlFor="farmName"
+                      className="mb-2 block text-sm font-medium text-[#354638]"
+                    >
+                      Farm / group name
+                    </label>
+                    <div className="relative">
+                      <Building2
+                        size={17}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#89968b]"
+                      />
+                      <input
+                        id="farmName"
+                        type="text"
+                        required
+                        value={farmName}
+                        onChange={(e) => setFarmName(e.target.value)}
+                        placeholder="e.g. Barind Mango Growers"
+                        className="h-12 w-full border border-[#dfe7dc] bg-white pl-10 pr-4 text-sm outline-none transition focus:border-[#287a3d]"
+                      />
+                    </div>
+                    <p className="mt-2 text-xs leading-5 text-[#788779]">
+                      Operator accounts require Admin verification before
+                      managing harvest batches.
+                    </p>
+                  </div>
                 )}
               </div>
 
@@ -294,10 +499,10 @@ export default function RegisterPage() {
                     type={showPassword ? "text" : "password"}
                     autoComplete="new-password"
                     required
-                    minLength={8}
+                    minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 8 characters"
+                      placeholder="At least 6 characters"
                     className="h-12 w-full border border-[#dfe7dc] bg-white pl-10 pr-12 text-sm outline-none transition focus:border-[#287a3d]"
                   />
                   <button

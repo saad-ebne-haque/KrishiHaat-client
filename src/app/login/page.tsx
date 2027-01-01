@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,12 +21,27 @@ type LoginUser = {
 
 export default function LoginPage() {
   const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (isPending || !session?.user) return;
+
+    const user = session.user as LoginUser;
+    const roleHome =
+      user.role === "admin"
+        ? "/dashboard/admin"
+        : user.role === "operator"
+          ? "/dashboard/operator"
+          : "/dashboard/user";
+
+    router.replace(roleHome);
+  }, [isPending, session, router]);
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -52,13 +67,37 @@ export default function LoginPage() {
         return;
       }
 
-      if (user.role === "admin") {
-        router.replace("/dashboard/admin");
-      } else if (user.role === "operator") {
-        router.replace("/dashboard/operator");
-      } else {
-        router.replace("/dashboard/user");
-      }
+      const roleHome =
+        user.role === "admin"
+          ? "/dashboard/admin"
+          : user.role === "operator"
+            ? "/dashboard/operator"
+            : "/dashboard/user";
+
+      const redirectParam = new URLSearchParams(window.location.search).get(
+        "redirect"
+      );
+      const storedRedirect = sessionStorage.getItem(
+        "krishihaat.returnTo"
+      );
+      const requestedRedirect =
+        redirectParam?.startsWith("/") ? redirectParam : storedRedirect;
+
+      const isValidRoleRedirect =
+        requestedRedirect === "/dashboard/profile" ||
+        (user.role === "admin" &&
+          requestedRedirect?.startsWith("/dashboard/admin")) ||
+        (user.role === "operator" &&
+          requestedRedirect?.startsWith("/dashboard/operator")) ||
+        (user.role === "user" &&
+          requestedRedirect?.startsWith("/dashboard/user"));
+
+      sessionStorage.removeItem("krishihaat.returnTo");
+      router.replace(
+        isValidRoleRedirect && requestedRedirect
+          ? requestedRedirect
+          : roleHome
+      );
 
       router.refresh();
     } catch {
