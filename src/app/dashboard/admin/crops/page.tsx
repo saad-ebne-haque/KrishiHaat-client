@@ -15,14 +15,21 @@ interface Crop {
   _id: string;
   name: string;
   category: string;
+  season: string;
   description: string;
   image: string;
   isActive: boolean;
 }
 
+const getCrops = async (): Promise<Crop[]> => {
+  const response = await axiosInstance.get("/crops");
+  return Array.isArray(response.data.data) ? response.data.data : [];
+};
+
 const emptyForm = {
   name: "",
   category: "",
+  season: "",
   description: "",
   image: "",
 };
@@ -53,8 +60,24 @@ export default function AdminCropsPage() {
   }, []);
 
   useEffect(() => {
-    fetchCrops();
-  }, [fetchCrops]);
+    let active = true;
+
+    getCrops()
+      .then((result) => {
+        if (active) setCrops(result);
+      })
+      .catch((err) => {
+        console.error("Crop loading error:", err);
+        if (active) setError("Unable to load crops. Please try again.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleCreateCrop = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -66,6 +89,7 @@ export default function AdminCropsPage() {
       await axiosInstance.post("/crops", {
         name: form.name.trim(),
         category: form.category.trim(),
+        season: form.season.trim(),
         description: form.description.trim(),
         image: form.image.trim(),
       });
@@ -198,6 +222,19 @@ export default function AdminCropsPage() {
                     setForm({ ...form, category: event.target.value })
                   }
                   placeholder="e.g. Vegetable"
+                  className="w-full border border-[#dce7d9] bg-[#fbfcfa] px-3 py-2.5 text-sm outline-none focus:border-[#287a3d]"
+                />
+              </label>
+
+              <label className="space-y-1.5 text-sm font-medium text-[#426148]">
+                Season
+                <input
+                  required
+                  value={form.season}
+                  onChange={(event) =>
+                    setForm({ ...form, season: event.target.value })
+                  }
+                  placeholder="e.g. May to July"
                   className="w-full border border-[#dce7d9] bg-[#fbfcfa] px-3 py-2.5 text-sm outline-none focus:border-[#287a3d]"
                 />
               </label>

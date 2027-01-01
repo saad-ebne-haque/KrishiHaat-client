@@ -22,9 +22,13 @@ export default function AddBatchPage() {
 
   const [form, setForm] = useState({
     cropId: "",
+    title: "",
+    image: "",
+    district: "",
     totalKg: "",
     pricePerKg: "",
     minOrderKg: "",
+    deliveryCharge: "60",
     harvestDate: "",
     location: "",
     description: "",
@@ -66,6 +70,7 @@ export default function AddBatchPage() {
     const totalKg = Number(form.totalKg);
     const pricePerKg = Number(form.pricePerKg);
     const minOrderKg = Number(form.minOrderKg);
+    const deliveryCharge = Number(form.deliveryCharge);
 
     if (
       !Number.isInteger(totalKg) ||
@@ -73,7 +78,9 @@ export default function AddBatchPage() {
       totalKg <= 0 ||
       minOrderKg <= 0 ||
       !Number.isFinite(pricePerKg) ||
-      pricePerKg <= 0
+      pricePerKg <= 0 ||
+      !Number.isFinite(deliveryCharge) ||
+      deliveryCharge < 0
     ) {
       setError("Enter valid positive quantities and price.");
       return;
@@ -99,9 +106,13 @@ export default function AddBatchPage() {
 
       await axiosInstance.post("/batches", {
         cropId: form.cropId,
+        title: form.title.trim(),
+        image: form.image.trim(),
+        district: form.district.trim(),
         totalKg,
         pricePerKg,
         minOrderKg,
+        deliveryCharge,
         harvestDate: new Date(form.harvestDate).toISOString(),
         location: form.location.trim(),
         description: form.description.trim(),
@@ -111,9 +122,13 @@ export default function AddBatchPage() {
 
       setForm({
         cropId: "",
+        title: "",
+        image: "",
+        district: "",
         totalKg: "",
         pricePerKg: "",
         minOrderKg: "",
+        deliveryCharge: "60",
         harvestDate: "",
         location: "",
         description: "",
@@ -258,6 +273,62 @@ export default function AddBatchPage() {
 
             <div>
               <label
+                htmlFor="title"
+                className="mb-2 block text-sm font-medium text-[#17251b]"
+              >
+                Batch title
+              </label>
+              <input
+                id="title"
+                name="title"
+                type="text"
+                required
+                value={form.title}
+                onChange={handleChange}
+                placeholder="e.g. Rajshahi Himsagar Mango, early harvest"
+                className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="district"
+                className="mb-2 block text-sm font-medium text-[#17251b]"
+              >
+                District
+              </label>
+              <input
+                id="district"
+                name="district"
+                type="text"
+                required
+                value={form.district}
+                onChange={handleChange}
+                placeholder="e.g. Rajshahi"
+                className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="image"
+                className="mb-2 block text-sm font-medium text-[#17251b]"
+              >
+                Batch image URL
+              </label>
+              <input
+                id="image"
+                name="image"
+                type="url"
+                value={form.image}
+                onChange={handleChange}
+                placeholder="https://example.com/harvest.jpg"
+                className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
+              />
+            </div>
+
+            <div>
+              <label
                 htmlFor="totalKg"
                 className="mb-2 block text-sm font-medium text-[#17251b]"
               >
@@ -315,6 +386,26 @@ export default function AddBatchPage() {
                 value={form.minOrderKg}
                 onChange={handleChange}
                 placeholder="e.g. 5"
+                className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="deliveryCharge"
+                className="mb-2 block text-sm font-medium text-[#17251b]"
+              >
+                Delivery charge (৳)
+              </label>
+              <input
+                id="deliveryCharge"
+                name="deliveryCharge"
+                type="number"
+                min="0"
+                step="1"
+                required
+                value={form.deliveryCharge}
+                onChange={handleChange}
                 className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
               />
             </div>
