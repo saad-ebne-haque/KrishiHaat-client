@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -19,6 +19,7 @@ import {
   X,
   LogOut,
   ArrowUpRight,
+  Clock3,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
@@ -54,27 +55,52 @@ const menuItems = {
 const DashboardShell = ({ children }: DashboardShellProps) => {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: session } = authClient.useSession();
+
+  const { data: session, isPending } = authClient.useSession();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const user = session?.user as
-    | { name?: string; email?: string; role?: Role }
+    | {
+        name?: string;
+        email?: string;
+        role?: Role;
+        isVerified?: boolean;
+      }
     | undefined;
 
-  const role: Role =
-    user?.role === "admin" || user?.role === "operator"
-      ? user.role
-      : "user";
+  const role = user?.role;
+  const validRole =
+    role === "user" || role === "operator" || role === "admin";
 
-  const items = menuItems[role];
+  const roleHome: Record<Role, string> = {
+    user: "/dashboard/user",
+    operator: "/dashboard/operator",
+    admin: "/dashboard/admin",
+  };
 
-  const roleLabel = {
+  useEffect(() => {
+    if (isPending) return;
+
+    if (!session || !validRole || !role) {
+      router.replace("/login");
+      return;
+    }
+
+    const isProfilePage = pathname === "/dashboard/profile";
+    const expectedHome = roleHome[role];
+
+    if (!isProfilePage && !pathname.startsWith(expectedHome)) {
+      router.replace(expectedHome);
+    }
+  }, [isPending, session, validRole, role, pathname, router]);
+
+  const [roleLabel] = useState({
     user: "Buyer Account",
     operator: "Operator Account",
     admin: "Administrator",
-  };
+  });
 
   const handleLogout = async () => {
     try {
@@ -86,6 +112,42 @@ const DashboardShell = ({ children }: DashboardShellProps) => {
       setLoggingOut(false);
     }
   };
+
+  if (isPending || !session || !validRole || !role) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center bg-[#f8faf7]">
+        <div className="h-8 w-8 animate-spin border-2 border-[#287a3d] border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (role === "operator" && user?.isVerified !== true) {
+    if (pathname !== "/dashboard/profile") {
+      return (
+        <div className="flex min-h-[60vh] items-center justify-center bg-[#f8faf7] px-4">
+          <div className="max-w-md border border-[#e5ebe2] bg-white p-8 text-center">
+            <Clock3 size={38} className="mx-auto text-[#b7791f]" />
+            <h1 className="mt-5 text-xl font-bold text-[#1d3523]">
+              Verification Pending
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-[#788779]">
+              Your operator account is waiting for admin verification.
+              You can access your dashboard after your account is verified.
+            </p>
+            <button
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="mt-6 bg-[#287a3d] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {loggingOut ? "Logging out..." : "Log out"}
+            </button>
+          </div>
+        </div>
+      );
+    }
+  }
+
+  const items = menuItems[role];
 
   const sidebarContent = (
     <>
