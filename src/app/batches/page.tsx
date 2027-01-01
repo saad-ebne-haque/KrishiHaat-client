@@ -1,8 +1,9 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CalendarDays,
@@ -35,21 +36,142 @@ interface Batch {
   status: string;
 }
 
-const BatchesPage = () => {
+const cropCategories = [
+  "All",
+  "Fruit",
+  "Vegetable",
+  "Rice & Grain",
+  "Fish",
+  "Honey & Dairy",
+  "Spice",
+];
+
+const districts = [
+  "All",
+  "Bagerhat",
+  "Bandarban",
+  "Barguna",
+  "Barishal",
+  "Bhola",
+  "Bogura",
+  "Brahmanbaria",
+  "Chandpur",
+  "Chattogram",
+  "Chuadanga",
+  "Cumilla",
+  "Cox's Bazar",
+  "Dhaka",
+  "Dinajpur",
+  "Faridpur",
+  "Feni",
+  "Gaibandha",
+  "Gazipur",
+  "Gopalganj",
+  "Habiganj",
+  "Jamalpur",
+  "Jashore",
+  "Jhalokathi",
+  "Jhenaidah",
+  "Joypurhat",
+  "Khagrachhari",
+  "Khulna",
+  "Kishoreganj",
+  "Kurigram",
+  "Kushtia",
+  "Lakshmipur",
+  "Lalmonirhat",
+  "Madaripur",
+  "Magura",
+  "Manikganj",
+  "Meherpur",
+  "Moulvibazar",
+  "Munshiganj",
+  "Mymensingh",
+  "Naogaon",
+  "Narail",
+  "Narayanganj",
+  "Narsingdi",
+  "Natore",
+  "Nawabganj",
+  "Netrakona",
+  "Nilphamari",
+  "Noakhali",
+  "Pabna",
+  "Panchagarh",
+  "Patuakhali",
+  "Pirojpur",
+  "Rajbari",
+  "Rajshahi",
+  "Rangamati",
+  "Rangpur",
+  "Satkhira",
+  "Shariatpur",
+  "Sherpur",
+  "Sirajganj",
+  "Sunamganj",
+  "Sylhet",
+  "Tangail",
+  "Thakurgaon",
+];
+
+const BatchesPageContent = () => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
+  const [search, setSearch] = useState(
+    searchParams.get("search") || ""
+  );
+  const [category, setCategory] = useState(
+    searchParams.get("category") || "All"
+  );
+  const [district, setDistrict] = useState(
+    searchParams.get("district") || "All"
+  );
+  const [sort, setSort] = useState(
+    searchParams.get("sort") || ""
+  );
+
+  const updateUrl = useCallback((
+    nextSearch: string,
+    nextCategory: string,
+    nextDistrict: string,
+    nextSort: string
+  ) => {
+    const params = new URLSearchParams();
+    if (nextSearch) params.set("search", nextSearch);
+    if (nextCategory !== "All") params.set("category", nextCategory);
+    if (nextDistrict !== "All") params.set("district", nextDistrict);
+    if (nextSort) params.set("sort", nextSort);
+
+    const query = params.toString();
+    router.replace(query ? `/batches?${query}` : "/batches", {
+      scroll: false,
+    });
+  }, [router]);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      updateUrl(search, category, district, sort);
+    }, 300);
+
+    return () => window.clearTimeout(timeout);
+  }, [updateUrl, search, category, district, sort]);
 
   useEffect(() => {
     const fetchBatches = async () => {
       try {
-        setLoading(true);
-        setError("");
-
-        const response = await axiosInstance.get("/batches");
+        const response = await axiosInstance.get("/batches", {
+          params: {
+            search: search || undefined,
+            category: category === "All" ? undefined : category,
+            district: district === "All" ? undefined : district,
+            sort: sort || undefined,
+          },
+        });
         setBatches(response.data.data || []);
+        setError("");
       } catch {
         setError("We couldn't load the harvest right now. Please try again.");
       } finally {
@@ -58,32 +180,7 @@ const BatchesPage = () => {
     };
 
     fetchBatches();
-  }, []);
-
-  const categories = useMemo(() => {
-    const unique = Array.from(
-      new Set(batches.map((batch) => batch.cropId?.category).filter(Boolean))
-    );
-
-    return ["All", ...unique];
-  }, [batches]);
-
-  const filteredBatches = useMemo(() => {
-    return batches.filter((batch) => {
-      const cropName = batch.cropId?.name || "";
-      const cropCategory = batch.cropId?.category || "";
-      const location = batch.location || "";
-
-      const matchesSearch = `${cropName} ${location}`
-        .toLowerCase()
-        .includes(search.toLowerCase());
-
-      const matchesCategory =
-        category === "All" || cropCategory === category;
-
-      return matchesSearch && matchesCategory;
-    });
-  }, [batches, search, category]);
+  }, [search, category, district, sort]);
 
   const formatDate = (date: string) =>
     new Date(date).toLocaleDateString("en-BD", {
@@ -158,7 +255,7 @@ const BatchesPage = () => {
           <p className="text-sm text-[#68766a]">
             Showing{" "}
             <span className="font-bold text-[#1d3523]">
-              {filteredBatches.length}
+              {batches.length}
             </span>{" "}
             harvests
           </p>
@@ -174,7 +271,10 @@ const BatchesPage = () => {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setLoading(true);
+                setSearch(e.target.value);
+              }}
               placeholder="Search crops or locations..."
               className="h-12 w-full rounded-lg border border-[#e5ebe2] bg-[#fbfcfa] pl-11 pr-4 text-sm text-[#263b2a] outline-none transition focus:border-[#287a3d]"
             />
@@ -187,14 +287,46 @@ const BatchesPage = () => {
             />
             <select
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {
+                setLoading(true);
+                setCategory(e.target.value);
+              }}
               className="h-12 min-w-0 flex-1 rounded-lg border border-[#e5ebe2] bg-[#fbfcfa] px-3 text-sm text-[#354638] outline-none focus:border-[#287a3d] sm:min-w-[190px]"
             >
-              {categories.map((item) => (
+              {cropCategories.map((item) => (
                 <option key={item} value={item}>
                   {item === "All" ? "All categories" : item}
                 </option>
               ))}
+            </select>
+
+            <select
+              value={district}
+              onChange={(e) => {
+                setLoading(true);
+                setDistrict(e.target.value);
+              }}
+              className="h-12 min-w-0 flex-1 rounded-lg border border-[#e5ebe2] bg-[#fbfcfa] px-3 text-sm text-[#354638] outline-none focus:border-[#287a3d] sm:min-w-[190px]"
+            >
+              {districts.map((item) => (
+                <option key={item} value={item}>
+                  {item === "All" ? "All districts" : item}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={sort}
+              onChange={(e) => {
+                setLoading(true);
+                setSort(e.target.value);
+              }}
+              className="h-12 min-w-0 flex-1 rounded-lg border border-[#e5ebe2] bg-[#fbfcfa] px-3 text-sm text-[#354638] outline-none focus:border-[#287a3d] sm:min-w-[190px]"
+            >
+              <option value="">Newest first</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="harvest-soon">Harvest: Soonest</option>
             </select>
           </div>
         </div>
@@ -226,7 +358,7 @@ const BatchesPage = () => {
               Try again
             </button>
           </div>
-        ) : filteredBatches.length === 0 ? (
+        ) : batches.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#dce5d9] bg-white px-5 py-16 text-center">
             <Package size={32} className="mx-auto text-[#9aa99a]" />
             <h3 className="mt-4 text-lg font-bold text-[#263b2a]">
@@ -237,8 +369,11 @@ const BatchesPage = () => {
             </p>
             <button
               onClick={() => {
+                setLoading(true);
                 setSearch("");
                 setCategory("All");
+                setDistrict("All");
+                setSort("");
               }}
               className="mt-5 text-sm font-semibold text-[#287a3d] hover:underline"
             >
@@ -247,7 +382,7 @@ const BatchesPage = () => {
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {filteredBatches.map((batch) => (
+            {batches.map((batch) => (
               <article
                 key={batch._id}
                 className="group flex flex-col overflow-hidden rounded-xl border border-[#e5ebe2] bg-white transition duration-300 hover:-translate-y-1 hover:border-[#cbdcc8] hover:shadow-lg hover:shadow-[#1d3523]/5"
@@ -336,5 +471,11 @@ const BatchesPage = () => {
     </main>
   );
 };
+
+const BatchesPage = () => (
+  <Suspense fallback={<main className="min-h-screen bg-[#f8faf7]" />}>
+    <BatchesPageContent />
+  </Suspense>
+);
 
 export default BatchesPage;
