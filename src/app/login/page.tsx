@@ -19,6 +19,40 @@ type LoginUser = {
   isVerified?: boolean;
 };
 
+const getRoleHome = (user: LoginUser) =>
+  user.role === "admin"
+    ? "/dashboard/admin"
+    : user.role === "operator"
+      ? "/dashboard/operator"
+      : "/dashboard/user";
+
+const isLocalPath = (path: string | null): path is string =>
+  Boolean(path?.startsWith("/") && !path.startsWith("//"));
+
+const getPostLoginPath = (user: LoginUser) => {
+  const redirectParam = new URLSearchParams(window.location.search).get(
+    "redirect"
+  );
+  const storedRedirect = sessionStorage.getItem("krishihaat.returnTo");
+  const requestedRedirect = isLocalPath(redirectParam)
+    ? redirectParam
+    : storedRedirect;
+
+  const isValidRoleRedirect =
+    requestedRedirect === "/dashboard/profile" ||
+    (user.role === "admin" &&
+      requestedRedirect?.startsWith("/dashboard/admin")) ||
+    (user.role === "operator" &&
+      requestedRedirect?.startsWith("/dashboard/operator")) ||
+    (user.role === "user" &&
+      requestedRedirect?.startsWith("/dashboard/user"));
+
+  sessionStorage.removeItem("krishihaat.returnTo");
+  return isValidRoleRedirect && requestedRedirect
+    ? requestedRedirect
+    : getRoleHome(user);
+};
+
 export default function LoginPage() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
@@ -27,20 +61,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (isPending || !session?.user) return;
 
     const user = session.user as LoginUser;
-    const roleHome =
-      user.role === "admin"
-        ? "/dashboard/admin"
-        : user.role === "operator"
-          ? "/dashboard/operator"
-          : "/dashboard/user";
-
-    router.replace(roleHome);
+    router.replace(getPostLoginPath(user));
+    router.refresh();
   }, [isPending, session, router]);
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -60,50 +89,48 @@ export default function LoginPage() {
         return;
       }
 
-      const user = result.data?.user as LoginUser | undefined;
-
-      if (!user) {
+      if (!result.data?.user) {
         setError("Unable to retrieve account information. Please try again.");
         return;
       }
-
-      const roleHome =
-        user.role === "admin"
-          ? "/dashboard/admin"
-          : user.role === "operator"
-            ? "/dashboard/operator"
-            : "/dashboard/user";
-
-      const redirectParam = new URLSearchParams(window.location.search).get(
-        "redirect"
-      );
-      const storedRedirect = sessionStorage.getItem(
-        "krishihaat.returnTo"
-      );
-      const requestedRedirect =
-        redirectParam?.startsWith("/") ? redirectParam : storedRedirect;
-
-      const isValidRoleRedirect =
-        requestedRedirect === "/dashboard/profile" ||
-        (user.role === "admin" &&
-          requestedRedirect?.startsWith("/dashboard/admin")) ||
-        (user.role === "operator" &&
-          requestedRedirect?.startsWith("/dashboard/operator")) ||
-        (user.role === "user" &&
-          requestedRedirect?.startsWith("/dashboard/user"));
-
-      sessionStorage.removeItem("krishihaat.returnTo");
-      router.replace(
-        isValidRoleRedirect && requestedRedirect
-          ? requestedRedirect
-          : roleHome
-      );
 
       router.refresh();
     } catch {
       setError("Unable to log in. Please try again.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setError("");
+
+    const redirectParam = new URLSearchParams(window.location.search).get(
+      "redirect"
+    );
+    if (isLocalPath(redirectParam)) {
+      sessionStorage.setItem("krishihaat.returnTo", redirectParam);
+    }
+
+    try {
+      setGoogleLoading(true);
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}/login`,
+      });
+
+      if (result.error) {
+        setError(
+          result.error.message ||
+            "Google login is unavailable. Check the server OAuth credentials."
+        );
+        setGoogleLoading(false);
+      }
+    } catch {
+      setError(
+        "Google login is unavailable. Check the server OAuth credentials."
+      );
+      setGoogleLoading(false);
     }
   };
 
@@ -235,7 +262,7 @@ export default function LoginPage() {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || googleLoading}
                 className="flex h-12 w-full items-center justify-center gap-2 bg-[#287a3d] text-sm font-semibold text-white transition hover:bg-[#1d5e2e] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading && (
@@ -245,6 +272,28 @@ export default function LoginPage() {
                 {loading ? "Logging in..." : "Log in to your account"}
               </button>
             </form>
+
+            <div className="my-5 flex items-center gap-3 text-xs text-[#89968b]">
+              <span className="h-px flex-1 bg-[#e5ebe2]" />
+              <span>OR</span>
+              <span className="h-px flex-1 bg-[#e5ebe2]" />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleGoogleLogin}
+              disabled={loading || googleLoading}
+              className="flex h-12 w-full items-center justify-center gap-2 border border-[#dfe7dc] bg-white text-sm font-semibold text-[#354638] transition hover:bg-[#f8faf7] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {googleLoading ? (
+                <Loader2 size={18} className="animate-spin" />
+              ) : (
+                <span aria-hidden="true" className="text-base font-bold text-[#4285f4]">
+                  G
+                </span>
+              )}
+              {googleLoading ? "Connecting to Google..." : "Continue with Google"}
+            </button>
 
             <p className="mt-7 text-sm text-[#788779]">
               New to KrishiHaat?{" "}
