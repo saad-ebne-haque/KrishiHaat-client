@@ -288,11 +288,16 @@ export default function LoginPage() {
               {googleLoading ? (
                 <Loader2 size={18} className="animate-spin" />
               ) : (
-                <span aria-hidden="true" className="text-base font-bold text-[#4285f4]">
-                  G
-                </span>
+                <Image
+                  src="/google-g-logo.png"
+                  alt=""
+                  width={18}
+                  height={18}
+                />
               )}
-              {googleLoading ? "Connecting to Google..." : "Continue with Google"}
+              {googleLoading
+                ? "Connecting to Google..."
+                : "Continue with Google"}
             </button>
 
             <p className="mt-7 text-sm text-[#788779]">
