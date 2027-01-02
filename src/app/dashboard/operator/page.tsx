@@ -11,6 +11,16 @@ import {
   Plus,
   UserRound,
 } from "lucide-react";
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import axiosInstance from "@/lib/axios";
 
 interface Batch {
@@ -47,6 +57,10 @@ interface OperatorStats {
   totalKgSold: number;
   totalRevenue: number;
   paidOrders: number;
+  monthlyRevenue?: Array<{
+    month: string;
+    revenue: number;
+  }>;
 }
 
 const getOperatorDashboardData = async () => {
@@ -153,6 +167,20 @@ export default function OperatorDashboardPage() {
     },
   ];
 
+  const monthlyRevenue = statsData?.monthlyRevenue ?? [];
+  const averageMonthlyRevenue = monthlyRevenue.length
+    ? monthlyRevenue.reduce((total, item) => total + item.revenue, 0) /
+      monthlyRevenue.length
+    : 0;
+  const monthlyRevenueChartData = monthlyRevenue.map((item) => ({
+    month: new Date(item.month).toLocaleDateString("en-BD", {
+      month: "short",
+      timeZone: "UTC",
+    }),
+    revenue: item.revenue,
+    average: averageMonthlyRevenue,
+  }));
+
   const getStatusStyle = (status: string) => {
     switch (status.toLowerCase()) {
       case "paid":
@@ -244,6 +272,86 @@ export default function OperatorDashboardPage() {
               );
             })}
           </div>
+
+          <section className="mt-8 border border-[#e5e9e2] bg-white p-5 sm:p-6">
+            <div className="mb-3">
+              <h2 className="font-semibold text-[#17251b]">
+                Monthly sales revenue
+              </h2>
+              <p className="mt-1 text-xs text-gray-500">
+                Paid orders · last 6 months
+              </p>
+            </div>
+
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={monthlyRevenueChartData}
+                  margin={{ top: 4, right: 12, bottom: 0, left: 4 }}
+                >
+                  <CartesianGrid
+                    vertical={false}
+                    stroke="#e5e9e2"
+                    strokeDasharray="3 3"
+                  />
+                  <XAxis
+                    dataKey="month"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "#788779", fontSize: 10 }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "#788779", fontSize: 10 }}
+                    tickFormatter={(value: number) =>
+                      `৳${value.toLocaleString("en-BD")}`
+                    }
+                  />
+                  <Tooltip
+                    cursor={{ stroke: "#dce7d9" }}
+                    contentStyle={{
+                      borderColor: "#e5e9e2",
+                      borderRadius: 0,
+                      fontSize: 12,
+                    }}
+                    formatter={(value, name) => [
+                      `৳${Number(value).toLocaleString("en-BD", {
+                        maximumFractionDigits: 1,
+                      })}`,
+                      name,
+                    ]}
+                  />
+                  <Legend
+                    align="right"
+                    verticalAlign="top"
+                    height={28}
+                    iconType="plainline"
+                    wrapperStyle={{ fontSize: 11 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="revenue"
+                    name="Revenue"
+                    stroke="#287a3d"
+                    strokeWidth={2.5}
+                    dot={false}
+                    activeDot={{ r: 4 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="average"
+                    name="Monthly average"
+                    stroke="#9aa7ad"
+                    strokeWidth={1.5}
+                    strokeDasharray="3 3"
+                    dot={false}
+                    activeDot={{ r: 3 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
 
           {/* Recent Batches */}
           <div className="mt-8 grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">

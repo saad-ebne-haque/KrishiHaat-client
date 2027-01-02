@@ -11,6 +11,16 @@ import {
   CreditCard,
   PackageSearch,
 } from "lucide-react";
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import axiosInstance from "@/lib/axios";
 import { authClient } from "@/lib/auth-client";
 
@@ -34,6 +44,10 @@ interface BuyerStats {
   activeOrders: number;
   totalKgPurchased: number;
   totalSpent: number;
+  monthlyOrders?: Array<{
+    month: string;
+    orders: number;
+  }>;
 }
 
 const BuyerDashboard = () => {
@@ -87,6 +101,20 @@ const BuyerDashboard = () => {
       icon: CreditCard,
     },
   ];
+
+  const monthlyOrders = statsData?.monthlyOrders ?? [];
+  const averageMonthlyOrders = monthlyOrders.length
+    ? monthlyOrders.reduce((total, item) => total + item.orders, 0) /
+      monthlyOrders.length
+    : 0;
+  const monthlyOrderChartData = monthlyOrders.map((item) => ({
+    month: new Date(item.month).toLocaleDateString("en-BD", {
+      month: "short",
+      timeZone: "UTC",
+    }),
+    orders: item.orders,
+    average: averageMonthlyOrders,
+  }));
 
   const formatDate = (date: string) =>
     new Date(date).toLocaleDateString("en-BD", {
@@ -154,6 +182,84 @@ const BuyerDashboard = () => {
                 );
               })}
             </div>
+
+            <section className="mt-8 border border-[#e5ebe2] bg-white p-5 sm:p-6">
+              <div className="mb-3">
+                <h2 className="font-bold text-[#1d3523]">
+                  Your order activity
+                </h2>
+                <p className="mt-1 text-xs text-[#879287]">
+                  Orders placed per month · last 6 months
+                </p>
+              </div>
+
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={monthlyOrderChartData}
+                    margin={{ top: 4, right: 12, bottom: 0, left: -18 }}
+                  >
+                    <CartesianGrid
+                      vertical={false}
+                      stroke="#e5ebe2"
+                      strokeDasharray="3 3"
+                    />
+                    <XAxis
+                      dataKey="month"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#879287", fontSize: 10 }}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#879287", fontSize: 10 }}
+                    />
+                    <Tooltip
+                      cursor={{ stroke: "#dce7d9" }}
+                      contentStyle={{
+                        borderColor: "#e5ebe2",
+                        borderRadius: 0,
+                        fontSize: 12,
+                      }}
+                      formatter={(value, name) => [
+                        name === "Monthly average"
+                          ? Number(value).toFixed(1)
+                          : Number(value).toLocaleString("en-BD"),
+                        name,
+                      ]}
+                    />
+                    <Legend
+                      align="right"
+                      verticalAlign="top"
+                      height={28}
+                      iconType="plainline"
+                      wrapperStyle={{ fontSize: 11 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="orders"
+                      name="Orders"
+                      stroke="#287a3d"
+                      strokeWidth={2.5}
+                      dot={false}
+                      activeDot={{ r: 4 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="average"
+                      name="Monthly average"
+                      stroke="#9aa7ad"
+                      strokeWidth={1.5}
+                      strokeDasharray="3 3"
+                      dot={false}
+                      activeDot={{ r: 3 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </section>
 
             <section className="mt-10">
               <div className="mb-5 flex items-center justify-between">
