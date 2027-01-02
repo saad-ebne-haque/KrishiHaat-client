@@ -22,6 +22,7 @@ import {
   YAxis,
 } from "recharts";
 import axiosInstance from "@/lib/axios";
+import { useToastError } from "@/lib/use-toast-error";
 
 interface Batch {
   _id: string;
@@ -88,6 +89,7 @@ export default function OperatorDashboardPage() {
   const [statsData, setStatsData] = useState<OperatorStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useToastError(error);
 
   const fetchDashboard = useCallback(async () => {
     try {

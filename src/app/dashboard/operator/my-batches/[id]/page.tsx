@@ -12,6 +12,7 @@ import {
   UserRound,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
+import { useToastError } from "@/lib/use-toast-error";
 
 interface BatchOrder {
   _id: string;
@@ -83,6 +84,7 @@ export default function OperatorBatchOrdersPage() {
   const [orders, setOrders] = useState<BatchOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useToastError(error);
 
   useEffect(() => {
     let active = true;

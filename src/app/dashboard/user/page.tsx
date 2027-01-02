@@ -23,6 +23,7 @@ import {
 } from "recharts";
 import axiosInstance from "@/lib/axios";
 import { authClient } from "@/lib/auth-client";
+import { useToastError } from "@/lib/use-toast-error";
 
 interface Order {
   _id: string;
@@ -56,6 +57,7 @@ const BuyerDashboard = () => {
   const [statsData, setStatsData] = useState<BuyerStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useToastError(error);
 
   useEffect(() => {
     const fetchOrders = async () => {

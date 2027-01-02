@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
 import { toast } from "sonner";
+import { useToastError } from "@/lib/use-toast-error";
 
 interface User {
   id?: string;
@@ -38,6 +39,7 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useToastError(error);
   const [updatingId, setUpdatingId] = useState("");
 
   const fetchUsers = useCallback(async () => {

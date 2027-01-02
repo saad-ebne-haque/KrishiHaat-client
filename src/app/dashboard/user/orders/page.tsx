@@ -13,6 +13,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
+import { useToastError } from "@/lib/use-toast-error";
 
 interface Order {
   _id: string;
@@ -51,6 +52,7 @@ const BuyerOrdersPage = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useToastError(error);
   const [payingId, setPayingId] = useState<string | null>(null);
   const [status, setStatus] = useState(
     searchParams.get("status") || "all"

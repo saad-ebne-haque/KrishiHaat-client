@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
 import { toast } from "sonner";
+import { useToastError } from "@/lib/use-toast-error";
 
 type BatchStatus = "open" | "dispatched" | "delivered" | "cancelled";
 type ApprovalStatus = "pending" | "approved" | "rejected";
@@ -56,6 +57,7 @@ export default function MyBatchesPage() {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useToastError(error);
   const [actionId, setActionId] = useState("");
   const [deleteId, setDeleteId] = useState("");
 

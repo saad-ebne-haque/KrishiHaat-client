@@ -25,6 +25,7 @@ import {
   YAxis,
 } from "recharts";
 import axiosInstance from "@/lib/axios";
+import { useToastError } from "@/lib/use-toast-error";
 
 interface DashboardStats {
   users: {
@@ -101,6 +102,7 @@ export default function AdminDashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useToastError(error);
 
   const fetchStats = useCallback(async () => {
     try {

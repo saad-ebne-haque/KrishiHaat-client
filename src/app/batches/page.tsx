@@ -14,6 +14,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
+import { useToastError } from "@/lib/use-toast-error";
 
 interface Crop {
   _id: string;
@@ -120,6 +121,7 @@ const BatchesPageContent = () => {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useToastError(error);
   const [search, setSearch] = useState(
     searchParams.get("search") || ""
   );

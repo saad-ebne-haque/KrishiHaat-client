@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
+import { useToastError } from "@/lib/use-toast-error";
 
 interface Payment {
   _id: string;
@@ -47,6 +48,7 @@ export default function BuyerPaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useToastError(error);
 
   const fetchPayments = async () => {
     try {

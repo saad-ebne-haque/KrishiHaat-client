@@ -1,10 +1,12 @@
 
 import Link from "next/link";
 import { XCircle, RefreshCw, ShoppingBag } from "lucide-react";
+import ToastOnMount from "@/components/shared/ToastOnMount";
 
 export default function PaymentFailPage() {
   return (
     <main className="flex min-h-[65vh] items-center justify-center bg-[#f8faf7] px-4 py-12">
+      <ToastOnMount kind="error" message="Payment was unsuccessful." />
       <section className="w-full max-w-lg border border-[#e5ebe2] bg-white p-7 text-center sm:p-10">
         <XCircle size={58} className="mx-auto text-[#b94b40]" />
 

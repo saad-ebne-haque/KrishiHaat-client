@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
 import { authClient } from "@/lib/auth-client";
+import { useToastError } from "@/lib/use-toast-error";
+import { toast } from "sonner";
 
 interface Crop {
   _id: string;
@@ -72,6 +74,7 @@ export default function BatchDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  useToastError(error);
   const [successMessage, setSuccessMessage] = useState("");
   const [now, setNow] = useState<number | null>(null);
 
@@ -190,6 +193,7 @@ export default function BatchDetailsPage() {
       }
 
       setSuccessMessage("Order created. Redirecting to secure payment...");
+      toast.success("Order created. Redirecting to secure payment...");
 
       // Initiate SSLCommerz payment
       const paymentResponse = await axiosInstance.post(

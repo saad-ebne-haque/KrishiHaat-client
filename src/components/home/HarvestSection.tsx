@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
 import Reveal from "@/components/home/Reveal";
+import { useToastError } from "@/lib/use-toast-error";
 
 interface Batch {
   _id: string;
@@ -37,6 +38,7 @@ const HarvestSection = () => {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useToastError(error);
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {

@@ -10,6 +10,8 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
+import { useToastError } from "@/lib/use-toast-error";
+import { toast } from "sonner";
 
 interface Crop {
   _id: string;
@@ -38,6 +40,7 @@ export default function AdminCropsPage() {
   const [crops, setCrops] = useState<Crop[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useToastError(error);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [updatingId, setUpdatingId] = useState("");
@@ -97,10 +100,12 @@ export default function AdminCropsPage() {
       setForm(emptyForm);
       setShowForm(false);
       setMessage("Crop created successfully.");
+      toast.success("Crop created successfully.");
       await fetchCrops();
     } catch (err) {
       console.error("Crop creation error:", err);
       setMessage("Could not create crop. Please check the information.");
+      toast.error("Could not create crop. Please check the information.");
     } finally {
       setSaving(false);
     }
@@ -124,9 +129,13 @@ export default function AdminCropsPage() {
       );
 
       setMessage(`${crop.name} ${crop.isActive ? "deactivated" : "activated"} successfully.`);
+      toast.success(
+        `${crop.name} ${crop.isActive ? "deactivated" : "activated"} successfully.`
+      );
     } catch (err) {
       console.error("Crop status update error:", err);
       setMessage("Could not update crop status.");
+      toast.error("Could not update crop status.");
     } finally {
       setUpdatingId("");
     }

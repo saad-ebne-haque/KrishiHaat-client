@@ -9,6 +9,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
+import { useToastError } from "@/lib/use-toast-error";
 
 type PaymentStatus = "PENDING" | "VALID" | "FAILED" | "CANCELLED";
 
@@ -66,6 +67,7 @@ export default function AdminTransactionsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useToastError(error);
   const [search, setSearch] = useState("");
 
   const fetchPayments = useCallback(async () => {

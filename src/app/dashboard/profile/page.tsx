@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import axiosInstance from "@/lib/axios";
+import { toast } from "sonner";
+import { useToastError } from "@/lib/use-toast-error";
 
 const districts = [
   "Bagerhat","Bandarban","Barguna","Barishal","Bhola","Bogura",
@@ -44,6 +46,7 @@ export default function DashboardProfilePage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  useToastError(error);
 
   const user = session?.user as
     | (NonNullable<typeof session>["user"] & {
@@ -130,6 +133,7 @@ export default function DashboardProfilePage() {
       });
 
       setMessage("Profile updated successfully.");
+      toast.success("Profile updated successfully.");
       router.refresh();
     } catch (err) {
       setError(

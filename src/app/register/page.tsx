@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
 import { authClient } from "@/lib/auth-client";
+import { useToastError } from "@/lib/use-toast-error";
 
 type AccountRole = "user" | "operator";
 
@@ -107,6 +108,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  useToastError(error);
 
   useEffect(() => {
     if (isPending || !session?.user) return;

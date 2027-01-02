@@ -5,6 +5,8 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Clock } from "lucide-react";
 import axiosInstance from "@/lib/axios";
+import { useToastError } from "@/lib/use-toast-error";
+import { toast } from "sonner";
 
 interface Crop {
   _id: string;
@@ -18,6 +20,7 @@ export default function AddBatchPage() {
   const [loadingCrops, setLoadingCrops] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  useToastError(error);
   const [success, setSuccess] = useState(false);
 
   const [form, setForm] = useState({
@@ -119,6 +122,7 @@ export default function AddBatchPage() {
       });
 
       setSuccess(true);
+      toast.success("Batch created. It is pending admin approval.");
 
       setForm({
         cropId: "",

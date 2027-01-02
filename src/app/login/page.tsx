@@ -13,6 +13,7 @@ import {
   Mail,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { useToastError } from "@/lib/use-toast-error";
 
 type LoginUser = {
   role?: string;
@@ -63,6 +64,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
+  useToastError(error);
 
   useEffect(() => {
     if (isPending || !session?.user) return;

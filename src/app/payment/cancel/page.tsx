@@ -1,10 +1,12 @@
 
 import Link from "next/link";
 import { Ban, RefreshCw, ShoppingBag } from "lucide-react";
+import ToastOnMount from "@/components/shared/ToastOnMount";
 
 export default function PaymentCancelPage() {
   return (
     <main className="flex min-h-[65vh] items-center justify-center bg-[#f8faf7] px-4 py-12">
+      <ToastOnMount kind="warning" message="You cancelled the payment." />
       <section className="w-full max-w-lg border border-[#e5ebe2] bg-white p-7 text-center sm:p-10">
         <Ban size={58} className="mx-auto text-[#b7791f]" />
 

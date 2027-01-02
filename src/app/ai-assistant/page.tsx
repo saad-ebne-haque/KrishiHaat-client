@@ -13,6 +13,7 @@ import {
   User,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
+import { useToastError } from "@/lib/use-toast-error";
 
 interface Message {
   role: "user" | "assistant";
@@ -31,6 +32,7 @@ export default function AIAssistantPage() {
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  useToastError(error);
 
   const askQuestion = async (value?: string) => {
     const text = (value ?? question).trim();
