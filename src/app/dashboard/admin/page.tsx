@@ -12,6 +12,15 @@ import {
   RefreshCw,
   ClipboardCheck,
 } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import axiosInstance from "@/lib/axios";
 
 interface DashboardStats {
@@ -164,15 +173,12 @@ export default function AdminDashboardPage() {
     "Dec",
   ];
 
-  const maxMonthlyOrders = Math.max(
-    1,
-    ...(stats?.monthlyOrders.map((item) => item.orders) || [0])
-  );
-
-  const maxCategoryRevenue = Math.max(
-    1,
-    ...(stats?.revenueByCategory.map((item) => item.revenue) || [0])
-  );
+  const monthlyOrderData = monthNames.map((month, index) => ({
+    month,
+    orders:
+      stats?.monthlyOrders.find((item) => item.month === index + 1)?.orders ??
+      0,
+  }));
 
   return (
     <div className="min-w-0 space-y-8">
@@ -328,34 +334,50 @@ export default function AdminDashboardPage() {
             </p>
           </div>
 
-          <div className="flex h-52 items-end gap-2">
-            {monthNames.map((monthName, index) => {
-              const monthNumber = index + 1;
-              const count =
-                stats?.monthlyOrders.find(
-                  (item) => item.month === monthNumber
-                )?.orders || 0;
-              const height =
-                count === 0
-                  ? 8
-                  : Math.max(12, (count / maxMonthlyOrders) * 100);
-
-              return (
-                <div
-                  key={monthName}
-                  className="flex h-full min-w-0 flex-1 flex-col justify-end"
-                  title={`${monthName}: ${count} orders`}
-                >
-                  <div
-                    className="mx-auto w-full max-w-5 bg-[#287a3d]"
-                    style={{ height: `${height}%` }}
-                  />
-                  <p className="mt-2 text-center text-[9px] text-[#879287]">
-                    {monthName.slice(0, 1)}
-                  </p>
-                </div>
-              );
-            })}
+          <div className="h-52 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={monthlyOrderData}
+                margin={{ top: 4, right: 4, bottom: 0, left: -20 }}
+              >
+                <CartesianGrid
+                  vertical={false}
+                  stroke="#e5ebe2"
+                  strokeDasharray="3 3"
+                />
+                <XAxis
+                  dataKey="month"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#879287", fontSize: 10 }}
+                  interval={0}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#879287", fontSize: 10 }}
+                />
+                <Tooltip
+                  cursor={{ fill: "#f4f7f2" }}
+                  contentStyle={{
+                    borderColor: "#e5ebe2",
+                    borderRadius: 0,
+                    fontSize: 12,
+                  }}
+                  formatter={(value) => [
+                    `${Number(value).toLocaleString("en-BD")} orders`,
+                    "Orders",
+                  ]}
+                />
+                <Bar
+                  dataKey="orders"
+                  fill="#287a3d"
+                  maxBarSize={24}
+                  radius={[3, 3, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
@@ -370,30 +392,55 @@ export default function AdminDashboardPage() {
           </div>
 
           {stats?.revenueByCategory.length ? (
-            <div className="space-y-4">
-              {stats.revenueByCategory.map((item) => (
-                <div key={item.category}>
-                  <div className="mb-2 flex justify-between gap-3 text-sm">
-                    <span className="font-medium text-[#263b2a]">
-                      {item.category}
-                    </span>
-                    <span className="font-bold text-[#287a3d]">
-                      ৳{item.revenue.toLocaleString("en-BD")}
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden bg-[#edf1eb]">
-                    <div
-                      className="h-full bg-[#287a3d]"
-                      style={{
-                        width: `${Math.max(
-                          5,
-                          (item.revenue / maxCategoryRevenue) * 100
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
+            <div className="h-52 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={stats.revenueByCategory}
+                  layout="vertical"
+                  margin={{ top: 4, right: 12, bottom: 0, left: 0 }}
+                >
+                  <CartesianGrid
+                    horizontal={false}
+                    stroke="#e5ebe2"
+                    strokeDasharray="3 3"
+                  />
+                  <XAxis
+                    type="number"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "#879287", fontSize: 10 }}
+                    tickFormatter={(value: number) =>
+                      `৳${value.toLocaleString("en-BD")}`
+                    }
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="category"
+                    width={92}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "#263b2a", fontSize: 11 }}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "#f4f7f2" }}
+                    contentStyle={{
+                      borderColor: "#e5ebe2",
+                      borderRadius: 0,
+                      fontSize: 12,
+                    }}
+                    formatter={(value) => [
+                      `৳${Number(value).toLocaleString("en-BD")}`,
+                      "Revenue",
+                    ]}
+                  />
+                  <Bar
+                    dataKey="revenue"
+                    fill="#287a3d"
+                    maxBarSize={22}
+                    radius={[0, 3, 3, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           ) : (
             <p className="py-12 text-center text-sm text-[#879287]">
