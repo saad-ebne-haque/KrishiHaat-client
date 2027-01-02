@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   RefreshCw,
   Package,
@@ -17,6 +17,12 @@ import { useToastError } from "@/lib/use-toast-error";
 
 type BatchStatus = "open" | "dispatched" | "delivered" | "cancelled";
 type ApprovalStatus = "pending" | "approved" | "rejected";
+type ApprovalAction = "approve" | "reject";
+
+interface ApprovalConfirmation {
+  batchId: string;
+  action: ApprovalAction;
+}
 
 interface Batch {
   _id: string;
@@ -53,7 +59,12 @@ export default function AdminBatchesPage() {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState("");
+  const [approvalConfirmation, setApprovalConfirmation] =
+    useState<ApprovalConfirmation | null>(null);
   const [error, setError] = useState("");
+  const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   useToastError(error);
 
   const fetchBatches = useCallback(async () => {
@@ -75,17 +86,34 @@ export default function AdminBatchesPage() {
     fetchBatches();
   }, [fetchBatches]);
 
-  const handleApproval = async (
-    batchId: string,
-    action: "approve" | "reject"
-  ) => {
-    const confirmed = window.confirm(
-      action === "approve"
-        ? "Are you sure you want to approve this batch?"
-        : "Are you sure you want to reject this batch?"
-    );
+  useEffect(() => {
+    if (!approvalConfirmation) {
+      returnFocusRef.current?.focus();
+      return;
+    }
 
-    if (!confirmed) return;
+    if (processingId) {
+      dialogRef.current?.focus();
+    } else {
+      confirmButtonRef.current?.focus();
+    }
+  }, [approvalConfirmation, processingId]);
+
+  const requestApproval = (
+    batchId: string,
+    action: ApprovalAction
+  ) => {
+    returnFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setApprovalConfirmation({ batchId, action });
+  };
+
+  const handleApproval = async () => {
+    if (!approvalConfirmation) return;
+
+    const { batchId, action } = approvalConfirmation;
 
     try {
       setProcessingId(batchId);
@@ -101,6 +129,7 @@ export default function AdminBatchesPage() {
       );
 
       await fetchBatches();
+      setApprovalConfirmation(null);
     } catch (err) {
       console.error("Batch approval error:", err);
 
@@ -122,6 +151,9 @@ export default function AdminBatchesPage() {
   const approvedCount = batches.filter(
     (batch) => batch.approvalStatus === "approved"
   ).length;
+  const confirmationBatch = approvalConfirmation
+    ? batches.find((batch) => batch._id === approvalConfirmation.batchId)
+    : undefined;
 
   return (
     <div className="min-w-0 space-y-7">
@@ -318,9 +350,7 @@ export default function AdminBatchesPage() {
                   <>
                     <div className="flex flex-col gap-2 border-t border-[#edf0eb] pt-4 sm:flex-row sm:justify-end">
                       <button
-                        onClick={() =>
-                          handleApproval(batch._id, "reject")
-                        }
+                        onClick={() => requestApproval(batch._id, "reject")}
                         disabled={processingId === batch._id}
                         className="flex items-center justify-center gap-2 border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
                       >
@@ -329,9 +359,7 @@ export default function AdminBatchesPage() {
                       </button>
 
                       <button
-                        onClick={() =>
-                          handleApproval(batch._id, "approve")
-                        }
+                        onClick={() => requestApproval(batch._id, "approve")}
                         disabled={processingId === batch._id}
                         className="flex items-center justify-center gap-2 bg-[#287a3d] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1d5e2e] disabled:opacity-50"
                       >
@@ -359,6 +387,125 @@ export default function AdminBatchesPage() {
           </div>
         )}
       </div>
+
+      {approvalConfirmation && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-4"
+          onMouseDown={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              !processingId
+            ) {
+              setApprovalConfirmation(null);
+            }
+          }}
+        >
+          <section
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="batch-confirmation-title"
+            aria-describedby="batch-confirmation-description"
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && !processingId) {
+                setApprovalConfirmation(null);
+                return;
+              }
+
+              if (event.key !== "Tab") return;
+
+              const focusableButtons =
+                event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                  "button:not(:disabled)"
+                );
+              const firstButton = focusableButtons[0];
+              const lastButton =
+                focusableButtons[focusableButtons.length - 1];
+
+              if (!firstButton || !lastButton) return;
+
+              if (
+                event.shiftKey &&
+                document.activeElement === firstButton
+              ) {
+                event.preventDefault();
+                lastButton.focus();
+              } else if (
+                !event.shiftKey &&
+                document.activeElement === lastButton
+              ) {
+                event.preventDefault();
+                firstButton.focus();
+              }
+            }}
+            className="w-full max-w-md border border-[#e5ebe2] bg-white p-6 shadow-2xl sm:p-7"
+          >
+            <div className="flex h-11 w-11 items-center justify-center bg-[#edf5e9] text-[#287a3d]">
+              {approvalConfirmation.action === "approve" ? (
+                <Check size={20} />
+              ) : (
+                <X size={20} />
+              )}
+            </div>
+
+            <h2
+              id="batch-confirmation-title"
+              className="mt-5 text-lg font-bold text-[#263b2a]"
+            >
+              {approvalConfirmation.action === "approve"
+                ? `Approve ${confirmationBatch?.cropId?.name || "this"} batch?`
+                : `Reject ${confirmationBatch?.cropId?.name || "this"} batch?`}
+            </h2>
+
+            <p
+              id="batch-confirmation-description"
+              className="mt-2 text-sm leading-6 text-[#68766a]"
+            >
+              {approvalConfirmation.action === "approve" ? (
+                <>
+                  Approving this harvest will make it visible to buyers. Batch
+                  ID: {approvalConfirmation.batchId}
+                </>
+              ) : (
+                <>
+                  This submission will be rejected and remain hidden from
+                  buyers. The operator can update and resubmit it. Batch ID:{" "}
+                  {approvalConfirmation.batchId}
+                </>
+              )}
+            </p>
+
+            <div className="mt-7 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setApprovalConfirmation(null)}
+                disabled={Boolean(processingId)}
+                className="border border-[#dce7d9] px-4 py-2.5 text-sm font-semibold text-[#526253] transition hover:bg-[#f6f8f4] disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                ref={confirmButtonRef}
+                type="button"
+                onClick={() => void handleApproval()}
+                disabled={Boolean(processingId)}
+                className={`px-4 py-2.5 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  approvalConfirmation.action === "approve"
+                    ? "bg-[#287a3d] hover:bg-[#1d5e2e]"
+                    : "bg-red-700 hover:bg-red-800"
+                }`}
+              >
+                {processingId
+                  ? "Processing..."
+                  : approvalConfirmation.action === "approve"
+                    ? "Approve batch"
+                    : "Reject batch"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
