@@ -10,7 +10,7 @@ KrishiHaat is a farm-to-buyer marketplace for browsing harvest batches, pre-orde
 - Responsive marketplace pages for browsing, searching, filtering, sorting, and viewing crop batches.
 - Account registration and login, including Google sign-in when OAuth is configured on the server.
 - Protected dashboards for buyers, operators, and administrators.
-- Buyer order and payment history; operator batch and order management; administrator user, crop, batch, and transaction management.
+- Buyer order and payment history; operator batch and order management; administrator user-role assignment, crop, batch, and transaction management.
 - Batch pre-order form, payment result pages, and order status views.
 - Gemini-powered KrishiHaat AI Assistant with private saved chat history and multi-turn context.
 - Dashboard charts, animated content with reduced-motion support, toast notifications, footer, and persistent light/dark theme.
