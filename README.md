@@ -2,7 +2,7 @@
 
 KrishiHaat is a farm-to-buyer marketplace for browsing harvest batches, pre-ordering crops, and managing orders. This directory contains the Next.js frontend.
 
-- Live app: https://krishihaat.vercel.app
+- Live app: https://krishi-haat-client-gules.vercel.app/
 - API repository: [../server](../server)
 
 ## Assignment requirements covered

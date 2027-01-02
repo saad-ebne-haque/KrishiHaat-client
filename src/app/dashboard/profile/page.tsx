@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   UserRound,
@@ -11,13 +12,13 @@ import {
   MapPin,
   Home,
   Building2,
-  Image as ImageIcon,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import axiosInstance from "@/lib/axios";
 import { toast } from "sonner";
 import { useToastError } from "@/lib/use-toast-error";
 import { BANGLADESH_DISTRICTS } from "@/lib/districts";
+import ImageUploadField from "@/components/shared/ImageUploadField";
 
 export default function DashboardProfilePage() {
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function DashboardProfilePage() {
   const [district, setDistrict] = useState("");
   const [address, setAddress] = useState("");
   const [farmName, setFarmName] = useState("");
+  const [imageUploading, setImageUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -149,9 +151,12 @@ export default function DashboardProfilePage() {
       <div className="max-w-3xl border border-[#e5e9e2] bg-white">
         <div className="flex items-center gap-4 border-b border-gray-100 p-5 sm:p-7">
           {image ? (
-            <img
+            <Image
               src={image}
               alt={name || "Profile"}
+              width={56}
+              height={56}
+              unoptimized
               className="h-14 w-14 shrink-0 object-cover"
             />
           ) : (
@@ -249,12 +254,13 @@ export default function DashboardProfilePage() {
             </div>
           </div>
 
-          <ProfileField
-            id="profileImage"
-            label="Photo URL"
+          <ImageUploadField
+            id="profile-image"
+            label="Profile photo"
             value={image}
             onChange={setImage}
-            icon={<ImageIcon size={17} />}
+            onUploadStateChange={setImageUploading}
+            disabled={saving}
           />
 
           {user.role === "operator" && (
@@ -309,7 +315,7 @@ export default function DashboardProfilePage() {
           <div className="flex items-end sm:justify-end">
             <button
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || imageUploading}
               className="inline-flex w-full items-center justify-center gap-2 bg-[#287a3d] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#1d5e2e] disabled:opacity-50 sm:w-auto"
             >
               <Save size={16} />

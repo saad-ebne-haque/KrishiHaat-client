@@ -12,6 +12,7 @@ import {
 import axiosInstance from "@/lib/axios";
 import { useToastError } from "@/lib/use-toast-error";
 import { toast } from "sonner";
+import ImageUploadField from "@/components/shared/ImageUploadField";
 
 interface Crop {
   _id: string;
@@ -43,6 +44,7 @@ export default function AdminCropsPage() {
   useToastError(error);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
   const [updatingId, setUpdatingId] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [message, setMessage] = useState("");
@@ -249,19 +251,15 @@ export default function AdminCropsPage() {
               </label>
             </div>
 
-            <label className="block space-y-1.5 text-sm font-medium text-[#426148]">
-              Image URL
-              <input
-                required
-                type="url"
-                value={form.image}
-                onChange={(event) =>
-                  setForm({ ...form, image: event.target.value })
-                }
-                placeholder="https://example.com/crop.jpg"
-                className="w-full border border-[#dce7d9] bg-[#fbfcfa] px-3 py-2.5 text-sm outline-none focus:border-[#287a3d]"
-              />
-            </label>
+            <ImageUploadField
+              id="crop-image"
+              label="Crop photo"
+              required
+              value={form.image}
+              onChange={(image) => setForm((previous) => ({ ...previous, image }))}
+              onUploadStateChange={setImageUploading}
+              disabled={saving}
+            />
 
             <label className="block space-y-1.5 text-sm font-medium text-[#426148]">
               Description
@@ -280,7 +278,7 @@ export default function AdminCropsPage() {
             <div className="flex flex-wrap gap-3">
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || imageUploading}
                 className="bg-[#287a3d] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1d5e2e] disabled:opacity-50"
               >
                 {saving ? "Saving..." : "Save Crop"}

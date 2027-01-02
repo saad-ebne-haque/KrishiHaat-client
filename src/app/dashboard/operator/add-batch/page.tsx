@@ -8,6 +8,7 @@ import axiosInstance from "@/lib/axios";
 import { useToastError } from "@/lib/use-toast-error";
 import { toast } from "sonner";
 import { BANGLADESH_DISTRICTS } from "@/lib/districts";
+import ImageUploadField from "@/components/shared/ImageUploadField";
 
 interface Crop {
   _id: string;
@@ -20,6 +21,7 @@ export default function AddBatchPage() {
   const [crops, setCrops] = useState<Crop[]>([]);
   const [loadingCrops, setLoadingCrops] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
   const [error, setError] = useState("");
   useToastError(error);
   const [success, setSuccess] = useState(false);
@@ -320,20 +322,13 @@ export default function AddBatchPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label
-                htmlFor="image"
-                className="mb-2 block text-sm font-medium text-[#17251b]"
-              >
-                Batch image URL
-              </label>
-              <input
-                id="image"
-                name="image"
-                type="url"
+              <ImageUploadField
+                id="batch-image"
+                label="Batch photo"
                 value={form.image}
-                onChange={handleChange}
-                placeholder="https://example.com/harvest.jpg"
-                className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
+                onChange={(image) => setForm((previous) => ({ ...previous, image }))}
+                onUploadStateChange={setImageUploading}
+                disabled={submitting}
               />
             </div>
 
@@ -488,7 +483,12 @@ export default function AddBatchPage() {
 
             <button
               type="submit"
-              disabled={submitting || loadingCrops || crops.length === 0}
+              disabled={
+                submitting ||
+                imageUploading ||
+                loadingCrops ||
+                crops.length === 0
+              }
               className="bg-[#287a3d] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#1d5e2e] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? "Creating batch..." : "Submit for approval"}
