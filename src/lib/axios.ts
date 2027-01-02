@@ -55,6 +55,7 @@ axiosInstance.interceptors.request.use(async (config) => {
     method !== "get" ||
     url.startsWith("/orders") ||
     url.startsWith("/payments") ||
+    url.startsWith("/notifications") ||
     url.startsWith("/users") ||
     url.startsWith("/admin") ||
     url.startsWith("/ai") ||

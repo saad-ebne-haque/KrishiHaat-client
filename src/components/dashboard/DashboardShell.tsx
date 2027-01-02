@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
+import NotificationBell from "./NotificationBell";
 
 type Role = "user" | "operator" | "admin";
 
@@ -304,6 +305,7 @@ const DashboardShell = ({ children }: DashboardShellProps) => {
           </div>
 
           <div className="flex min-w-0 items-center gap-2.5">
+            <NotificationBell />
             <button
               type="button"
               onClick={handleThemeToggle}
