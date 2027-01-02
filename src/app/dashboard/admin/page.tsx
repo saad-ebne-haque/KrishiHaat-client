@@ -16,6 +16,9 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -49,6 +52,10 @@ interface DashboardStats {
   totalRevenue: number;
   monthlyOrders: Array<{
     month: number;
+    orders: number;
+  }>;
+  hourlyOrders: Array<{
+    hour: string;
     orders: number;
   }>;
   revenueByCategory: Array<{
@@ -180,6 +187,21 @@ export default function AdminDashboardPage() {
       0,
   }));
 
+  const hourlyOrderData = stats?.hourlyOrders ?? [];
+  const hourlyOrderAverage = hourlyOrderData.length
+    ? hourlyOrderData.reduce((total, item) => total + item.orders, 0) /
+      hourlyOrderData.length
+    : 0;
+  const hourlyOrderChartData = hourlyOrderData.map((item) => ({
+    time: new Date(item.hour).toLocaleTimeString("en-BD", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }),
+    orders: item.orders,
+    average: hourlyOrderAverage,
+  }));
+
   return (
     <div className="min-w-0 space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -213,6 +235,85 @@ export default function AdminDashboardPage() {
           {error}
         </p>
       )}
+
+      <section className="border border-[#e5ebe2] bg-white p-5 sm:p-6">
+        <div className="mb-3">
+          <h2 className="font-bold text-[#263b2a]">
+            Orders in the last 24 hours
+          </h2>
+          <p className="mt-1 text-xs text-[#879287]">
+            Hourly order volume and average across the platform
+          </p>
+        </div>
+
+        <div className="h-64 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart
+              data={hourlyOrderChartData}
+              margin={{ top: 4, right: 12, bottom: 0, left: -18 }}
+            >
+              <CartesianGrid
+                vertical={false}
+                stroke="#e5ebe2"
+                strokeDasharray="3 3"
+              />
+              <XAxis
+                dataKey="time"
+                interval={3}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "#879287", fontSize: 10 }}
+              />
+              <YAxis
+                allowDecimals={false}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "#879287", fontSize: 10 }}
+              />
+              <Tooltip
+                cursor={{ stroke: "#dce7d9" }}
+                contentStyle={{
+                  borderColor: "#e5ebe2",
+                  borderRadius: 0,
+                  fontSize: 12,
+                }}
+                formatter={(value, name) => [
+                  name === "Hourly average"
+                    ? Number(value).toFixed(1)
+                    : Number(value).toLocaleString("en-BD"),
+                  name,
+                ]}
+              />
+              <Legend
+                align="right"
+                verticalAlign="top"
+                height={28}
+                iconType="plainline"
+                wrapperStyle={{ fontSize: 11 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="orders"
+                name="Orders"
+                stroke="#1b9cf0"
+                strokeWidth={2.5}
+                dot={false}
+                activeDot={{ r: 4 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="average"
+                name="Hourly average"
+                stroke="#9aa7ad"
+                strokeWidth={1.5}
+                strokeDasharray="3 3"
+                dot={false}
+                activeDot={{ r: 3 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {statCards.map((item) => {
