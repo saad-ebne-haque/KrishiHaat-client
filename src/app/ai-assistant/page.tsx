@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -14,6 +14,7 @@ import {
   Sparkles,
   User,
 } from "lucide-react";
+import { toast } from "sonner";
 import axiosInstance from "@/lib/axios";
 import { useToastError } from "@/lib/use-toast-error";
 
@@ -36,6 +37,8 @@ const suggestions = [
   "What should I know before buying a harvest?",
 ];
 
+const AI_CHAT_COMPLETED_EVENT = "krishihaat:ai-chat-completed";
+
 export default function AIAssistantPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
@@ -47,6 +50,7 @@ export default function AIAssistantPage() {
   const [error, setError] = useState("");
   const [historyError, setHistoryError] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const pageActiveRef = useRef(false);
   useToastError(error);
 
   useEffect(() => {
@@ -55,6 +59,7 @@ export default function AIAssistantPage() {
 
   useEffect(() => {
     let active = true;
+    pageActiveRef.current = true;
 
     axiosInstance
       .get("/ai/history")
@@ -91,10 +96,11 @@ export default function AIAssistantPage() {
 
     return () => {
       active = false;
+      pageActiveRef.current = false;
     };
   }, []);
 
-  const refreshHistory = async () => {
+  const refreshHistory = useCallback(async () => {
     try {
       const response = await axiosInstance.get("/ai/history");
       setConversations(
@@ -106,7 +112,17 @@ export default function AIAssistantPage() {
     } finally {
       setHistoryLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const handleChatCompleted = () => {
+      void refreshHistory();
+    };
+
+    window.addEventListener(AI_CHAT_COMPLETED_EVENT, handleChatCompleted);
+    return () =>
+      window.removeEventListener(AI_CHAT_COMPLETED_EVENT, handleChatCompleted);
+  }, [refreshHistory]);
 
   const startNewChat = () => {
     if (loading || historyLoading || conversationLoading) return;
@@ -161,20 +177,20 @@ export default function AIAssistantPage() {
         throw new Error("The assistant could not save its response.");
       }
 
-      setConversationId(result.conversationId);
-      setMessages((previous) => [
-        ...previous,
-        { role: "assistant", content: answer },
-      ]);
-      void refreshHistory();
-    } catch (err: unknown) {
-      setMessages((previous) => {
-        const lastMessage = previous[previous.length - 1];
-        return lastMessage?.role === "user" && lastMessage.content === text
-          ? previous.slice(0, -1)
-          : previous;
-      });
+      if (pageActiveRef.current) {
+        setConversationId(result.conversationId);
+        setMessages((previous) => [
+          ...previous,
+          { role: "assistant", content: answer },
+        ]);
+      }
 
+      toast.success("AI response is ready", {
+        description: "Your conversation has been saved to chat history.",
+        duration: 8000,
+      });
+      window.dispatchEvent(new Event(AI_CHAT_COMPLETED_EVENT));
+    } catch (err: unknown) {
       const message =
         typeof err === "object" &&
         err !== null &&
@@ -191,9 +207,24 @@ export default function AIAssistantPage() {
             ? err.message
             : "Something went wrong. Please try again.";
 
-      setError(message);
+      if (pageActiveRef.current) {
+        setMessages((previous) => {
+          const lastMessage = previous[previous.length - 1];
+          return lastMessage?.role === "user" && lastMessage.content === text
+            ? previous.slice(0, -1)
+            : previous;
+        });
+        setError(message);
+      } else {
+        toast.error("AI response could not be completed", {
+          description: message,
+          duration: 8000,
+        });
+      }
     } finally {
-      setLoading(false);
+      if (pageActiveRef.current) {
+        setLoading(false);
+      }
     }
   };
 
