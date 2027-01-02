@@ -11,10 +11,12 @@ import {
   LogOut,
   Menu,
   MessageCircle,
+  SunMoon,
   UserRound,
   X,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 const Navbar = () => {
   const pathname = usePathname();
@@ -73,6 +75,18 @@ const Navbar = () => {
     router.refresh();
   };
 
+  const handleThemeToggle = () => {
+    const nextTheme =
+      document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = nextTheme;
+
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    } catch (error) {
+      console.error("Could not save the theme preference.", error);
+    }
+  };
+
   return (
     <header className="sticky top-0 z-50 border-b border-[#e8eee5] bg-[#f8faf7]/95 backdrop-blur-md">
       <nav className="container-custom flex h-[76px] items-center justify-between">
@@ -120,6 +134,16 @@ const Navbar = () => {
 
         {/* Right Side */}
         <div className="relative flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleThemeToggle}
+            aria-label="Toggle light and dark mode"
+            title="Toggle light and dark mode"
+            className="rounded-lg border border-[#e2e9df] bg-white p-2 text-[#354638] transition-colors hover:bg-[#edf3e9]"
+          >
+            <SunMoon size={19} aria-hidden="true" />
+          </button>
+
           {!isPending &&
             (session && user ? (
               <div className="relative">
