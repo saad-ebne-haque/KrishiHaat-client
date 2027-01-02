@@ -7,6 +7,7 @@ import { ArrowLeft, CheckCircle2, Clock } from "lucide-react";
 import axiosInstance from "@/lib/axios";
 import { useToastError } from "@/lib/use-toast-error";
 import { toast } from "sonner";
+import { BANGLADESH_DISTRICTS } from "@/lib/districts";
 
 interface Crop {
   _id: string;
@@ -301,16 +302,21 @@ export default function AddBatchPage() {
               >
                 District
               </label>
-              <input
+              <select
                 id="district"
                 name="district"
-                type="text"
                 required
                 value={form.district}
                 onChange={handleChange}
-                placeholder="e.g. Rajshahi"
-                className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
-              />
+                className="w-full border border-gray-200 bg-white px-3 py-3 text-sm outline-none focus:border-green-700"
+              >
+                <option value="">Select a district</option>
+                {BANGLADESH_DISTRICTS.map((district) => (
+                  <option key={district} value={district}>
+                    {district}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="sm:col-span-2">

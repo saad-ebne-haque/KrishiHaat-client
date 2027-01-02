@@ -18,6 +18,7 @@ import axiosInstance from "@/lib/axios";
 import { authClient } from "@/lib/auth-client";
 import { useToastError } from "@/lib/use-toast-error";
 import { toast } from "sonner";
+import { BANGLADESH_DISTRICTS } from "@/lib/districts";
 
 interface Crop {
   _id: string;
@@ -46,21 +47,6 @@ interface Batch {
   description: string;
   status: string;
 }
-
-const districts = [
-  "Bagerhat","Bandarban","Barguna","Barishal","Bhola","Bogura",
-  "Brahmanbaria","Chandpur","Chattogram","Chuadanga","Cumilla",
-  "Cox's Bazar","Dhaka","Dinajpur","Faridpur","Feni","Gaibandha",
-  "Gazipur","Gopalganj","Habiganj","Jamalpur","Jashore","Jhalokathi",
-  "Jhenaidah","Joypurhat","Khagrachhari","Khulna","Kishoreganj",
-  "Kurigram","Kushtia","Lakshmipur","Lalmonirhat","Madaripur","Magura",
-  "Manikganj","Meherpur","Moulvibazar","Munshiganj","Mymensingh",
-  "Naogaon","Narail","Narayanganj","Narsingdi","Natore","Nawabganj",
-  "Netrakona","Nilphamari","Noakhali","Pabna","Panchagarh",
-  "Patuakhali","Pirojpur","Rajbari","Rajshahi","Rangamati","Rangpur",
-  "Satkhira","Shariatpur","Sherpur","Sirajganj","Sunamganj","Sylhet",
-  "Tangail","Thakurgaon",
-];
 
 export default function BatchDetailsPage() {
   const params = useParams<{ id: string }>();
@@ -555,7 +541,7 @@ export default function BatchDetailsPage() {
                     className="h-11 w-full border border-[#dce7d9] bg-white px-3 text-sm outline-none focus:border-[#287a3d]"
                   >
                     <option value="">Select district</option>
-                    {districts.map((district) => (
+                    {BANGLADESH_DISTRICTS.map((district) => (
                       <option key={district} value={district}>
                         {district}
                       </option>

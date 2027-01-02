@@ -22,75 +22,9 @@ import {
 import axiosInstance from "@/lib/axios";
 import { authClient } from "@/lib/auth-client";
 import { useToastError } from "@/lib/use-toast-error";
+import { BANGLADESH_DISTRICTS } from "@/lib/districts";
 
 type AccountRole = "user" | "operator";
-
-const districts = [
-  "Bagerhat",
-  "Bandarban",
-  "Barguna",
-  "Barishal",
-  "Bhola",
-  "Bogura",
-  "Brahmanbaria",
-  "Chandpur",
-  "Chattogram",
-  "Chuadanga",
-  "Cumilla",
-  "Cox's Bazar",
-  "Dhaka",
-  "Dinajpur",
-  "Faridpur",
-  "Feni",
-  "Gaibandha",
-  "Gazipur",
-  "Gopalganj",
-  "Habiganj",
-  "Jamalpur",
-  "Jashore",
-  "Jhalokathi",
-  "Jhenaidah",
-  "Joypurhat",
-  "Khagrachhari",
-  "Khulna",
-  "Kishoreganj",
-  "Kurigram",
-  "Kushtia",
-  "Lakshmipur",
-  "Lalmonirhat",
-  "Madaripur",
-  "Magura",
-  "Manikganj",
-  "Meherpur",
-  "Moulvibazar",
-  "Munshiganj",
-  "Mymensingh",
-  "Naogaon",
-  "Narail",
-  "Narayanganj",
-  "Narsingdi",
-  "Natore",
-  "Nawabganj",
-  "Netrakona",
-  "Nilphamari",
-  "Noakhali",
-  "Pabna",
-  "Panchagarh",
-  "Patuakhali",
-  "Pirojpur",
-  "Rajbari",
-  "Rajshahi",
-  "Rangamati",
-  "Rangpur",
-  "Satkhira",
-  "Shariatpur",
-  "Sherpur",
-  "Sirajganj",
-  "Sunamganj",
-  "Sylhet",
-  "Tangail",
-  "Thakurgaon",
-];
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -353,7 +287,7 @@ export default function RegisterPage() {
                     className="h-12 w-full appearance-none border border-[#dfe7dc] bg-white pl-10 pr-4 text-sm outline-none transition focus:border-[#287a3d]"
                   >
                     <option value="">Select your district</option>
-                    {districts.map((item) => (
+                    {BANGLADESH_DISTRICTS.map((item) => (
                       <option key={item} value={item}>
                         {item}
                       </option>
