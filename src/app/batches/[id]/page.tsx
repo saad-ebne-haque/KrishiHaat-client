@@ -15,6 +15,7 @@ import {
   Truck,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
+import { authClient } from "@/lib/auth-client";
 
 interface Crop {
   _id: string;
@@ -44,11 +45,30 @@ interface Batch {
   status: string;
 }
 
+const districts = [
+  "Bagerhat","Bandarban","Barguna","Barishal","Bhola","Bogura",
+  "Brahmanbaria","Chandpur","Chattogram","Chuadanga","Cumilla",
+  "Cox's Bazar","Dhaka","Dinajpur","Faridpur","Feni","Gaibandha",
+  "Gazipur","Gopalganj","Habiganj","Jamalpur","Jashore","Jhalokathi",
+  "Jhenaidah","Joypurhat","Khagrachhari","Khulna","Kishoreganj",
+  "Kurigram","Kushtia","Lakshmipur","Lalmonirhat","Madaripur","Magura",
+  "Manikganj","Meherpur","Moulvibazar","Munshiganj","Mymensingh",
+  "Naogaon","Narail","Narayanganj","Narsingdi","Natore","Nawabganj",
+  "Netrakona","Nilphamari","Noakhali","Pabna","Panchagarh",
+  "Patuakhali","Pirojpur","Rajbari","Rajshahi","Rangamati","Rangpur",
+  "Satkhira","Shariatpur","Sherpur","Sirajganj","Sunamganj","Sylhet",
+  "Tangail","Thakurgaon",
+];
+
 export default function BatchDetailsPage() {
   const params = useParams<{ id: string }>();
+  const { data: session } = authClient.useSession();
 
   const [batch, setBatch] = useState<Batch | null>(null);
   const [quantity, setQuantity] = useState("");
+  const [buyerPhone, setBuyerPhone] = useState("");
+  const [deliveryDistrict, setDeliveryDistrict] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -79,6 +99,26 @@ export default function BatchDetailsPage() {
 
     return () => window.cancelAnimationFrame(frame);
   }, [params.id]);
+
+  useEffect(() => {
+    const user = session?.user as
+      | {
+          phone?: string;
+          district?: string;
+          address?: string;
+        }
+      | undefined;
+
+    if (!user) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      setBuyerPhone(user.phone || "");
+      setDeliveryDistrict(user.district || "");
+      setDeliveryAddress(user.address || "");
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [session]);
 
   const formatDate = (date: string) =>
     new Date(date).toLocaleDateString("en-BD", {
@@ -114,6 +154,21 @@ export default function BatchDetailsPage() {
   const handleOrder = async () => {
     if (!batch || !isAvailable || !isValidQuantity) return;
 
+    if (!buyerPhone.trim()) {
+      setError("Phone number is required.");
+      return;
+    }
+
+    if (!deliveryDistrict.trim()) {
+      setError("Delivery district is required.");
+      return;
+    }
+
+    if (!deliveryAddress.trim()) {
+      setError("Delivery address is required.");
+      return;
+    }
+
     try {
       setSubmitting(true);
       setError("");
@@ -123,6 +178,9 @@ export default function BatchDetailsPage() {
       const orderResponse = await axiosInstance.post("/orders", {
         batchId: batch._id,
         quantityKg: numericQuantity,
+        buyerPhone: buyerPhone.trim(),
+        deliveryDistrict: deliveryDistrict.trim(),
+        deliveryAddress: deliveryAddress.trim(),
       });
 
       const orderId = orderResponse.data?.data?._id;
@@ -172,6 +230,22 @@ export default function BatchDetailsPage() {
       setSubmitting(false);
     }
   };
+
+  const loggedInUser = session?.user as
+    | { role?: "user" | "operator" | "admin" }
+    | undefined;
+
+  const roleNote =
+    loggedInUser?.role === "operator"
+      ? "Only buyers can place orders."
+      : loggedInUser?.role === "admin"
+        ? "Only buyers can place orders."
+        : "";
+
+  const orderFormComplete =
+    buyerPhone.trim() &&
+    deliveryDistrict.trim() &&
+    deliveryAddress.trim();
 
   if (loading) {
     return (
@@ -416,6 +490,96 @@ export default function BatchDetailsPage() {
               )}
             </div>
 
+            <div className="mt-5 border-t border-[#edf1eb] pt-5">
+              <p className="mb-4 text-sm font-semibold text-[#263b2a]">
+                Delivery information
+              </p>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-[#68766a]">
+                    Buyer name
+                  </label>
+                  <input
+                    value={session?.user?.name || ""}
+                    readOnly
+                    className="h-11 w-full border border-[#dce7d9] bg-[#f4f6f2] px-3 text-sm text-[#68766a]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-[#68766a]">
+                    Email
+                  </label>
+                  <input
+                    value={session?.user?.email || ""}
+                    readOnly
+                    className="h-11 w-full border border-[#dce7d9] bg-[#f4f6f2] px-3 text-sm text-[#68766a]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="buyerPhone"
+                    className="mb-1.5 block text-xs font-medium text-[#68766a]"
+                  >
+                    Phone
+                  </label>
+                  <input
+                    id="buyerPhone"
+                    type="tel"
+                    value={buyerPhone}
+                    onChange={(event) => setBuyerPhone(event.target.value)}
+                    placeholder="+880 1XXX-XXXXXX"
+                    className="h-11 w-full border border-[#dce7d9] px-3 text-sm outline-none focus:border-[#287a3d]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="deliveryDistrict"
+                    className="mb-1.5 block text-xs font-medium text-[#68766a]"
+                  >
+                    Delivery district
+                  </label>
+                  <select
+                    id="deliveryDistrict"
+                    value={deliveryDistrict}
+                    onChange={(event) =>
+                      setDeliveryDistrict(event.target.value)
+                    }
+                    className="h-11 w-full border border-[#dce7d9] bg-white px-3 text-sm outline-none focus:border-[#287a3d]"
+                  >
+                    <option value="">Select district</option>
+                    {districts.map((district) => (
+                      <option key={district} value={district}>
+                        {district}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="deliveryAddress"
+                    className="mb-1.5 block text-xs font-medium text-[#68766a]"
+                  >
+                    Delivery address
+                  </label>
+                  <textarea
+                    id="deliveryAddress"
+                    rows={3}
+                    value={deliveryAddress}
+                    onChange={(event) =>
+                      setDeliveryAddress(event.target.value)
+                    }
+                    placeholder="House, road, area and city"
+                    className="w-full resize-y border border-[#dce7d9] px-3 py-3 text-sm outline-none focus:border-[#287a3d]"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="mt-6 space-y-3 border-t border-[#edf1eb] pt-5">
               <div className="flex justify-between text-sm text-[#68766a]">
                 <span>Product subtotal</span>
@@ -457,7 +621,13 @@ export default function BatchDetailsPage() {
 
             <button
               onClick={handleOrder}
-              disabled={!isAvailable || !isValidQuantity || submitting}
+              disabled={
+                !isAvailable ||
+                !isValidQuantity ||
+                !orderFormComplete ||
+                Boolean(roleNote) ||
+                submitting
+              }
               className="mt-5 flex h-12 w-full items-center justify-center gap-2 bg-[#287a3d] px-4 text-sm font-semibold text-white transition hover:bg-[#1d5e2e] disabled:cursor-not-allowed disabled:bg-[#a9b8a8]"
             >
               <ShoppingBag size={17} />
@@ -468,6 +638,12 @@ export default function BatchDetailsPage() {
               Secure payment powered by SSLCommerz Sandbox.
               Final amount is calculated and verified by the server.
             </p>
+
+            {roleNote && (
+              <p className="mt-3 text-center text-xs font-medium text-amber-700">
+                {roleNote}
+              </p>
+            )}
           </aside>
         </div>
       </section>
