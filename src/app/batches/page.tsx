@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
 import { useToastError } from "@/lib/use-toast-error";
+import { cropCategories } from "@/lib/crop-categories";
 
 interface Crop {
   _id: string;
@@ -36,16 +37,6 @@ interface Batch {
   description: string;
   status: string;
 }
-
-const cropCategories = [
-  "All",
-  "Fruit",
-  "Vegetable",
-  "Rice & Grain",
-  "Fish",
-  "Honey & Dairy",
-  "Spice",
-];
 
 const districts = [
   "All",

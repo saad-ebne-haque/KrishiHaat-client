@@ -2,12 +2,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
+import { cropCategories } from "@/lib/crop-categories";
 
 const Footer = () => {
   return (
     <footer className="border-t border-[#e5ebe2] bg-[#f0f5ed]">
       <div className="container-custom py-14">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
           {/* Brand */}
           <div>
             <Link href="/" className="inline-flex items-center gap-2.5">
@@ -52,6 +53,27 @@ const Footer = () => {
             </ul>
           </div>
 
+          {/* Crop categories */}
+          <div>
+            <h3 className="mb-5 text-sm font-bold text-[#263b2a]">
+              Crop Categories
+            </h3>
+            <ul className="space-y-3 text-sm text-[#68766a]">
+              {cropCategories
+                .filter((category) => category !== "All")
+                .map((category) => (
+                  <li key={category}>
+                    <Link
+                      href={`/batches?category=${encodeURIComponent(category)}`}
+                      className="transition-colors hover:text-[#287a3d]"
+                    >
+                      {category}
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          </div>
+
           {/* Account */}
           <div>
             <h3 className="mb-5 text-sm font-bold text-[#263b2a]">
@@ -69,6 +91,30 @@ const Footer = () => {
                 </Link>
               </li>
             </ul>
+          </div>
+
+          {/* Contact and social */}
+          <div>
+            <h3 className="mb-5 text-sm font-bold text-[#263b2a]">Contact</h3>
+            <p className="text-sm leading-6 text-[#68766a]">
+              Contact details coming soon.
+            </p>
+
+            <h4 className="mb-3 mt-6 text-sm font-bold text-[#263b2a]">
+              Follow us
+            </h4>
+            <div className="inline-flex items-center gap-2 text-sm text-[#68766a]">
+              <span
+                aria-hidden="true"
+                className="flex size-9 items-center justify-center rounded-full border border-[#dce5d9] bg-white text-lg font-bold text-[#263b2a]"
+              >
+                X
+              </span>
+              <span>X profile coming soon</span>
+            </div>
+            <p className="mt-2 text-xs text-[#788779]">
+              Social links coming soon.
+            </p>
           </div>
         </div>
 
