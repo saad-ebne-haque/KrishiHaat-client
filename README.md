@@ -1,36 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KrishiHaat Client
 
-## Getting Started
+KrishiHaat is a farm-to-buyer marketplace for browsing harvest batches, pre-ordering crops, and managing orders. This directory contains the Next.js frontend.
 
-First, run the development server:
+- Live app: https://krishihaat.vercel.app
+- API repository: [../server](../server)
+
+## Assignment requirements covered
+
+- Responsive marketplace pages for browsing, searching, filtering, sorting, and viewing crop batches.
+- Account registration and login, including Google sign-in when OAuth is configured on the server.
+- Protected dashboards for buyers, operators, and administrators.
+- Buyer order and payment history; operator batch and order management; administrator user, crop, batch, and transaction management.
+- Batch pre-order form, payment result pages, and order status views.
+- KrishiHaat AI Assistant interface.
+- Dashboard charts, animated content with reduced-motion support, toast notifications, footer, and persistent light/dark theme.
+
+## Requirements
+
+- Node.js 20 or later
+- npm
+- A running KrishiHaat API (see [server setup](../server/README.md))
+
+## Local setup
+
+From this directory:
+
+```bash
+npm ci
+```
+
+Create `client/.env.local`:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:5000/api/auth
+```
+
+Set these public URLs to the deployed API endpoints when deploying the frontend. They are browser-visible configuration and must not contain secrets.
+
+Start the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Next.js development server |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Create a production build |
+| `npm run start` | Serve the production build |
 
-## Learn More
+## Application routes
 
-To learn more about Next.js, take a look at the following resources:
+| Route | Purpose |
+| --- | --- |
+| `/` | Marketplace home |
+| `/batches` and `/batches/[id]` | Browse batches and view batch details |
+| `/register` and `/login` | Create an account and sign in |
+| `/dashboard/user` | Buyer overview |
+| `/dashboard/user/orders` and `/dashboard/user/payments` | Buyer orders and payments |
+| `/dashboard/operator` | Operator overview |
+| `/dashboard/operator/add-batch` and `/dashboard/operator/my-batches` | Manage harvest batches |
+| `/dashboard/admin` | Administrator overview |
+| `/dashboard/admin/users`, `/crops`, `/batches`, and `/transactions` | Administrator management pages |
+| `/dashboard/profile` | Account profile |
+| `/ai-assistant` | Ask the KrishiHaat AI Assistant |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Payment gateway callbacks return to the `/payment/success`, `/payment/fail`, or `/payment/cancel` pages.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Authentication and API
 
-## Deploy on Vercel
+The frontend uses Better Auth for account sessions and obtains a short-lived API JWT from the server. Protected API requests include the bearer token; after a `401`, the client requests a fresh token and retries once. The server must allow the frontend origin through its `CLIENT_URL` CORS setting.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Verification
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Run `npm run lint` and `npm run build` from this directory. Live sandbox payment behavior and production behavior depend on the server's gateway configuration; a frontend page alone does not verify a completed payment.
