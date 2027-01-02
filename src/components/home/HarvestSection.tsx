@@ -10,6 +10,7 @@ import {
   Sprout,
 } from "lucide-react";
 import axiosInstance from "@/lib/axios";
+import Reveal from "@/components/home/Reveal";
 
 interface Batch {
   _id: string;
@@ -128,73 +129,73 @@ const HarvestSection = () => {
           </div>
         ) : batches.length > 0 ? (
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {batches.map((batch) => (
-              <article
-                key={batch._id}
-                className="group overflow-hidden border border-[#e8ede5] bg-white transition-shadow hover:shadow-[0_12px_35px_rgba(30,55,35,0.08)]"
-              >
-                <div className="relative h-52 overflow-hidden bg-[#edf3e9]">
-                  {batch.cropId?.image ? (
-                    <img
-                      src={batch.cropId.image}
-                      alt={batch.cropId.name || "Fresh crop"}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center">
-                      <Sprout size={48} className="text-[#9bb69a]" />
+            {batches.map((batch, index) => (
+              <Reveal key={batch._id} className="h-full" delay={index * 0.06}>
+                <article className="group h-full overflow-hidden border border-[#e8ede5] bg-white transition-shadow hover:shadow-[0_12px_35px_rgba(30,55,35,0.08)]">
+                  <div className="relative h-52 overflow-hidden bg-[#edf3e9]">
+                    {batch.cropId?.image ? (
+                      <img
+                        src={batch.cropId.image}
+                        alt={batch.cropId.name || "Fresh crop"}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center">
+                        <Sprout size={48} className="text-[#9bb69a]" />
+                      </div>
+                    )}
+
+                    <span className="absolute top-4 left-4 bg-white px-3 py-1.5 text-[11px] font-semibold text-[#287a3d]">
+                      OPEN FOR PRE-ORDER
+                    </span>
+                  </div>
+
+                  <div className="p-5">
+                    <p className="text-xs font-medium text-[#849185]">
+                      {batch.cropId?.category || "Fresh harvest"}
+                    </p>
+
+                    <div className="mt-2 flex items-start justify-between gap-3">
+                      <h3 className="text-xl font-semibold text-[#263b2a]">
+                        {batch.cropId?.name || "Fresh crop"}
+                      </h3>
+                      <p className="shrink-0 text-right">
+                        <span className="text-lg font-bold text-[#287a3d]">
+                          ৳{batch.pricePerKg}
+                        </span>
+                        <span className="text-xs text-[#899489]"> / kg</span>
+                      </p>
                     </div>
-                  )}
 
-                  <span className="absolute top-4 left-4 bg-white px-3 py-1.5 text-[11px] font-semibold text-[#287a3d]">
-                    OPEN FOR PRE-ORDER
-                  </span>
-                </div>
+                    <div className="mt-5 space-y-3 border-t border-[#edf0eb] pt-4">
+                      <p className="flex items-center gap-2 text-xs text-[#718073]">
+                        <MapPin size={15} />
+                        {batch.location}
+                      </p>
+                      <p className="flex items-center gap-2 text-xs text-[#718073]">
+                        <CalendarDays size={15} />
+                        Harvest: {formatDate(batch.harvestDate)}
+                      </p>
+                      <p className="flex items-center gap-2 text-xs text-[#718073]">
+                        <PackageCheck size={15} />
+                        {batch.availableKg} kg available · Min.{" "}
+                        {batch.minOrderKg} kg
+                      </p>
+                    </div>
 
-                <div className="p-5">
-                  <p className="text-xs font-medium text-[#849185]">
-                    {batch.cropId?.category || "Fresh harvest"}
-                  </p>
-
-                  <div className="mt-2 flex items-start justify-between gap-3">
-                    <h3 className="text-xl font-semibold text-[#263b2a]">
-                      {batch.cropId?.name || "Fresh crop"}
-                    </h3>
-                    <p className="shrink-0 text-right">
-                      <span className="text-lg font-bold text-[#287a3d]">
-                        ৳{batch.pricePerKg}
-                      </span>
-                      <span className="text-xs text-[#899489]"> / kg</span>
-                    </p>
+                    <Link
+                      href={`/batches/${batch._id}`}
+                      className="mt-6 flex items-center justify-between border-t border-[#edf0eb] pt-4 text-sm font-semibold text-[#287a3d]"
+                    >
+                      View harvest details
+                      <ArrowUpRight
+                        size={17}
+                        className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      />
+                    </Link>
                   </div>
-
-                  <div className="mt-5 space-y-3 border-t border-[#edf0eb] pt-4">
-                    <p className="flex items-center gap-2 text-xs text-[#718073]">
-                      <MapPin size={15} />
-                      {batch.location}
-                    </p>
-                    <p className="flex items-center gap-2 text-xs text-[#718073]">
-                      <CalendarDays size={15} />
-                      Harvest: {formatDate(batch.harvestDate)}
-                    </p>
-                    <p className="flex items-center gap-2 text-xs text-[#718073]">
-                      <PackageCheck size={15} />
-                      {batch.availableKg} kg available · Min. {batch.minOrderKg} kg
-                    </p>
-                  </div>
-
-                  <Link
-                    href={`/batches/${batch._id}`}
-                    className="mt-6 flex items-center justify-between border-t border-[#edf0eb] pt-4 text-sm font-semibold text-[#287a3d]"
-                  >
-                    View harvest details
-                    <ArrowUpRight
-                      size={17}
-                      className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                    />
-                  </Link>
-                </div>
-              </article>
+                </article>
+              </Reveal>
             ))}
           </div>
         ) : (

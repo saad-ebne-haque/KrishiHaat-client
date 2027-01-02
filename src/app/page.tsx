@@ -6,6 +6,7 @@ import {
   Sprout,
 } from "lucide-react";
 import HarvestSection from "@/components/home/HarvestSection";
+import Reveal from "@/components/home/Reveal";
 
 export default function Home() {
   return (
@@ -13,7 +14,7 @@ export default function Home() {
       {/* Hero */}
       <section className="overflow-hidden">
         <div className="container-custom grid min-h-[590px] items-center gap-12 py-16 lg:grid-cols-[1fr_0.95fr] lg:py-20">
-          <div className="max-w-xl">
+          <Reveal className="max-w-xl">
             <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#dce8d7] bg-[#eff6eb] px-3.5 py-2 text-xs font-semibold tracking-wide text-[#287a3d]">
               <Sprout size={15} />
               A BETTER WAY TO BUY FRESH
@@ -69,10 +70,10 @@ export default function Home() {
                 <p className="mt-1 text-xs text-[#829084]">A closer connection</p>
               </div>
             </div>
-          </div>
+          </Reveal>
 
           {/* Hero image */}
-          <div className="relative mx-auto w-full max-w-[570px]">
+          <Reveal className="relative mx-auto w-full max-w-[570px]" delay={0.12}>
             <div className="absolute -top-5 -right-5 h-36 w-36 rounded-full bg-[#e8f0df]" />
 
             <div className="relative overflow-hidden rounded-[4px]">
@@ -107,16 +108,18 @@ export default function Home() {
                 Know your farmer. Know your harvest.
               </p>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* Harvest showcase */}
-      <HarvestSection />
+      <Reveal>
+        <HarvestSection />
+      </Reveal>
 
       {/* How it works */}
       <section className="bg-[#eff5ec] py-20">
-        <div className="container-custom">
+        <Reveal className="container-custom">
           <div className="max-w-xl">
             <p className="text-xs font-bold tracking-[2px] text-[#39834a]">
               SIMPLE BY NATURE
@@ -150,8 +153,8 @@ export default function Home() {
                 description:
                   "Keep track of your order as the harvest moves from the farm towards delivery.",
               },
-            ].map((step) => (
-              <div key={step.number}>
+            ].map((step, index) => (
+              <Reveal key={step.number} delay={index * 0.08}>
                 <p className="font-serif text-3xl italic text-[#83a183]">
                   {step.number}
                 </p>
@@ -161,15 +164,15 @@ export default function Home() {
                 <p className="mt-3 max-w-sm text-sm leading-7 text-[#718073]">
                   {step.description}
                 </p>
-              </div>
+              </Reveal>
             ))}
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* Closing CTA */}
       <section className="bg-[#203d29] py-16 text-white">
-        <div className="container-custom flex flex-col justify-between gap-8 md:flex-row md:items-center">
+        <Reveal className="container-custom flex flex-col justify-between gap-8 md:flex-row md:items-center">
           <div>
             <p className="text-xs font-semibold tracking-[2px] text-[#a9c9a5]">
               A CLOSER CONNECTION TO YOUR FOOD
@@ -186,7 +189,7 @@ export default function Home() {
             Browse available harvests
             <ArrowUpRight size={17} />
           </Link>
-        </div>
+        </Reveal>
       </section>
     </main>
   );
